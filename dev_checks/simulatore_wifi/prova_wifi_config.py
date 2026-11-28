@@ -17,7 +17,8 @@ from playwright.sync_api import sync_playwright
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.normpath(os.path.join(QUI, "..", "..", "apps", "wifi_config"))
-FILE_APP = ["__init__.py", "reti.py", "rete.py", "tastiera.py", "ui.py"]
+FILE_APP = ["__init__.py", "reti.py", "rete.py", "tastiera.py", "ui.py", "lingua.py"]
+FILE_LINGUA = ["en.json", "it.json"]  # in lang/: arrivano nella radice, il runner li sposta
 HOOK = open(os.path.join(QUI, "hook.js"), encoding="utf-8").read()
 
 _spec = importlib.util.spec_from_file_location("tastiera_pc", os.path.join(APP, "tastiera.py"))
@@ -36,18 +37,20 @@ def multi(*coppie):
 RUNNER = '''
 import os, sys
 D = "/wifi_config"
-for d in (D, "/wc_root", "/sys_finto"):
+for d in (D, D + "/lang", "/wc_root", "/sys_finto"):
     try:
         os.mkdir(d)
     except OSError:
         pass
 for f in %(file)r:
     if f in os.listdir("/"):
+        dest = D + ("/lang/" if f.endswith(".json") else "/") + f
         try:
-            os.remove(D + "/" + f)
+            os.remove(dest)
         except OSError:
             pass
-        os.rename("/" + f, D + "/" + f)
+        os.rename("/" + f, dest)
+State.save("wifi_config", {"lingua": %(lingua)r})
 for d in ("/wc_root", "/sys_finto"):
     for f in os.listdir(d):
         os.remove(d + "/" + f)
@@ -57,7 +60,7 @@ for path, testo in %(file_dati)r:
 os.chdir(D)
 if D not in sys.path:
     sys.path.insert(0, D)
-for m in ("reti", "rete", "tastiera", "ui", "network", "sim_network"):
+for m in ("reti", "rete", "tastiera", "ui", "lingua", "network", "sim_network"):
     sys.modules.pop(m, None)
 import sim_network
 sim_network.CONNETTIBILI = %(connettibili)r
@@ -118,10 +121,11 @@ class Sim:
         self.out = out
         self.n = 0
         self.cursore = (0, 0)
+        self.lingua = "en"
 
     def avvia(self, file_dati=(), connettibili=None, scan=SCAN, attesa=300):
-        codice = RUNNER % {"file": FILE_APP + ["sim_network.py"], "file_dati": list(file_dati),
-                           "connettibili": connettibili or {}, "scan": scan}
+        codice = RUNNER % {"file": FILE_APP + FILE_LINGUA + ["sim_network.py"], "file_dati": list(file_dati),
+                           "connettibili": connettibili or {}, "scan": scan, "lingua": self.lingua}
         self.pg.evaluate("c => { const e = monaco.editor.getEditors()[0]; e.setValue(c); e.focus(); }", codice)
         self.pg.keyboard.press("F5")
         self.pg.wait_for_timeout(attesa + 1200)
@@ -156,7 +160,7 @@ class Sim:
     def foto(self, nome, attesa=250):
         self.pg.wait_for_timeout(attesa)
         self.n += 1
-        percorso = os.path.join(self.out, "%02d_%s.png" % (self.n, nome))
+        percorso = os.path.join(self.out, "%s_%02d_%s.png" % (self.lingua, self.n, nome))
         url = self.pg.evaluate("() => window.__fbPng(2)")
         with open(percorso, "wb") as f:
             f.write(base64.b64decode(url.split(",")[1]))
@@ -319,6 +323,17 @@ def scenario_vuoto(s):
     s.foto("nessuna_rete_salvata")
 
 
+def scenario_lingua(s):
+    s.avvia([("/wc_root/multi_secrets.py", NOTE_TRE)], OK_CASA, attesa=0)
+    s.attendi(2600)
+    s.tasto(GIU, 4)
+    s.foto("menu_voce_lingua")
+    s.tasto(B)
+    s.foto("menu_lingua_cambiata")
+    s.tasto(B)  # torna alla lingua di partenza
+    s.foto("menu_lingua_ripristinata")
+
+
 # claude_monitor senza WiFi: app vera con wifi/secrets finti e stub per OAuth/server
 RUNNER_MONITOR = '''
 import os, sys
@@ -391,6 +406,7 @@ SCENARI = {"avvio_ok": scenario_avvio_ok, "password": scenario_password,
            "corta_annulla": scenario_corta_annulla, "aperta": scenario_aperta,
            "nota_salvata": scenario_nota_salvata, "gestisci_no": scenario_gestisci_no,
            "avviso": scenario_avviso, "danneggiato": scenario_danneggiato, "vuoto": scenario_vuoto,
+           "lingua": scenario_lingua,
            "monitor": scenario_monitor}
 
 
@@ -410,7 +426,8 @@ def main():
                  {"name": "collegamento.py", "mimeType": "text/x-python",
                   "buffer": open(os.path.join(monitor, "collegamento.py"), "rb").read()}]
         pg.set_input_files("#fp-upload-input",
-                           [os.path.join(APP, f) for f in FILE_APP] + [os.path.join(QUI, "sim_network.py")])
+                           [os.path.join(APP, f) for f in FILE_APP] + [os.path.join(APP, "lang", f) for f in FILE_LINGUA]
+                           + [os.path.join(QUI, "sim_network.py")])
         pg.wait_for_timeout(1500)
         pg.set_input_files("#fp-upload-input", extra)
         pg.wait_for_timeout(2000)
@@ -419,12 +436,17 @@ def main():
         s.badge_x = box["x"] + box["width"] / 2
         s.badge_y = box["y"] + box["height"] / 2
         s.avvia([], {})  # il primo avvio dopo l'upload non trova ancora i moduli spostati
-        for nome in scelti:
-            print("scenario", nome)
-            SCENARI[nome](s)
-            errori = [r for r in s.uscita().splitlines() if "Error" in r or "Traceback" in r]
-            if errori:
-                print("   ERRORI NELL'OUTPUT:", errori)
+        for lingua in ("en", "it"):
+            s.lingua = lingua
+            s.n = 0
+            # claude_monitor non dipende dalla lingua e lascia il simulatore in uno
+            # stato che blocca gli avvii successivi: va per ultimo, una volta sola
+            for nome in [n for n in scelti if n != "monitor"] + (["monitor"] if lingua == "it" and "monitor" in scelti else []):
+                print("scenario", lingua, nome)
+                SCENARI[nome](s)
+                errori = [r for r in s.uscita().splitlines() if "Error" in r or "Traceback" in r]
+                if errori:
+                    print("   ERRORI NELL'OUTPUT:", errori)
         print(s.uscita()[-2000:])
         b.close()
 

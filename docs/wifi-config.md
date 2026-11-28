@@ -1,7 +1,10 @@
 # WiFi on the Tufty 2350: the `wifi_config` app
 
-Quick reference for how the badge's WiFi networks are managed. The on-screen texts are in
-Italian; English translations are given in brackets.
+Quick reference for how the badge's WiFi networks are managed. The app speaks English by
+default and Italian as an option: the last entry of the menu ("Language") switches between
+them, and the choice is saved on the badge (`State`, name `wifi_config`). Texts live in
+`apps/wifi_config/lang/<code>.json`, read by `lingua.py` (the same module as the
+Presentator); a missing key falls back to English.
 
 ## In short
 
@@ -24,8 +27,9 @@ Italian; English translations are given in brackets.
 | `apps/wifi_config/rete.py` | connect and scan using `network.WLAN` directly |
 | `apps/wifi_config/tastiera.py` | grid virtual keyboard, plus key repeat when a button is held |
 | `apps/wifi_config/ui.py` | colours and UI pieces (same palette as `claude_monitor`) |
+| `apps/wifi_config/lingua.py`, `lang/*.json` | interface texts, one file per language (English default) |
 | `apps/claude_monitor/collegamento.py` | `claude_monitor`'s connection logic, without `fatal_error()` |
-| `dev_checks/check_wifi_config.py` | desktop tests of the logic (39) |
+| `dev_checks/check_wifi_config.py` | desktop tests of the logic and the language files (42) |
 | `dev_checks/simulatore_wifi/` | screen tests in the simulator (`prova_wifi_config.py`, fake network in `sim_network.py`) |
 
 ## The badge's two volumes
@@ -40,7 +44,7 @@ Italian; English translations are given in brackets.
 | `/multi_secrets.py` | `/` | **single source of truth**: `NETWORKS = [{"ssid", "password"}, ...]`. The last successful network is first; open networks have password `""`. |
 | `/multi_secrets.py.bak` | `/` | previous valid version, written before every change |
 | `/secrets.py` | `/` | keys from the drive's `secrets.py` (REGION, TIMEZONE...) plus `WIFI_SSID`/`WIFI_PASSWORD` of the network in use |
-| `<drive>/multi_secrets.py` | `/system` | **initial list only**: imported the first time, or with "Reimporta" (re-import) |
+| `<drive>/multi_secrets.py` | `/system` | **initial list only**: imported the first time, or with "Re-import" |
 | `<drive>/secrets.py` | `/system` | REGION, TIMEZONE... (always read) and, at the start, the first network |
 
 The firmware's `secrets` module reads `/secrets.py` first, then `/system/secrets.py`.
@@ -68,7 +72,7 @@ NETWORKS = [
 
 **Add network:**
 - The scan shows each network with its signal strength (4 bars), a star if it is already
-  known, and "aperta" (open) or a padlock.
+  known, and "open" or a padlock.
 - **Open network:** the badge connects at once.
 - **Known network:** the keyboard opens with the saved password already typed in.
 - **Any other network:** the keyboard opens empty.

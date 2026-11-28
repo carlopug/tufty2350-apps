@@ -6,8 +6,8 @@ plus an ESP32-S3 USB dongle and a 3D-printable case that turn the badge into a w
 presentation remote.
 
 Everything was built as a maker side project and used day to day at school and at work.
-The Presentator speaks **English and Italian** (selectable on the badge); `wifi_config` and
-`claude_monitor` show Italian texts, and some code comments are in Italian. The docs are in
+The Presentator and `wifi_config` speak **English and Italian** (selectable on the badge);
+`claude_monitor` shows Italian texts, and some code comments are in Italian. The docs are in
 English.
 
 > **Featured on the Pimoroni blog:**
@@ -169,6 +169,11 @@ The badge's WiFi manager:
   `wifi.connect()`.
 
 It also avoids a firmware behaviour where repeated failed connections reboot the badge.
+
+The interface is in **English** by default; the last entry of the menu switches to
+**Italian** (saved on the badge). Texts live in `apps/wifi_config/lang/*.json`: a new
+language is one more file, exactly as for the Presentator (see *Adding a language* above),
+and `python dev_checks/check_wifi_config.py` checks its keys and placeholders.
 
 Details: [`docs/wifi-config.md`](docs/wifi-config.md).
 

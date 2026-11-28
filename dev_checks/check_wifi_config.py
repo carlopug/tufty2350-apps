@@ -601,6 +601,51 @@ def ripetitore_ripetibili_per_schermata():
     assert r.tasti([], ["C"], 560) == ["C"], "senza limite si ripete"
 
 
+# ---------------------------------------------------------------- lingue
+@test
+def lingue_stesse_chiavi_e_segnaposto():
+    import json
+    import re
+    lang = os.path.join(APP, "lang")
+    segnaposto = re.compile(r"%[-0-9]*[sd]")
+    with open(os.path.join(lang, "en.json"), encoding="utf-8") as f:
+        base = json.load(f)
+    for nome in sorted(os.listdir(lang)):
+        with open(os.path.join(lang, nome), encoding="utf-8") as f:
+            testi = json.load(f)
+        assert isinstance(testi.get("_name"), str), nome + ": manca _name"
+        assert set(testi) == set(base), (nome, sorted(set(testi) ^ set(base)))
+        for k, v in testi.items():
+            assert segnaposto.findall(v) == segnaposto.findall(base[k]), (nome, k)
+
+
+@test
+def lingue_chiavi_usate_dal_codice():
+    import json
+    import re
+    with open(os.path.join(APP, "lang", "en.json"), encoding="utf-8") as f:
+        base = json.load(f)
+    codice = ""
+    for nome in ("__init__.py", "tastiera.py"):
+        with open(os.path.join(APP, nome), encoding="utf-8") as f:
+            codice += f.read()
+    usate = set(re.findall(r'L\.t\("(\w+)"', codice))
+    usate |= set(re.findall(r'"(why_\w+|key_\w+)"', codice))
+    assert usate <= set(base), sorted(usate - set(base))
+
+
+@test
+def lingua_sconosciuta_torna_inglese():
+    lingua = carica_modulo("lingua", APP)
+    lang = os.path.join(APP, "lang").replace("\\", "/")
+    assert [c for c, _ in lingua.disponibili(lang)] == ["en", "it"]
+    assert lingua.carica("xx", lang) == "en"
+    assert lingua.t("menu_add") == "Add network"
+    assert lingua.carica("it", lang) == "it"
+    assert lingua.t("menu_add") == "Aggiungi rete"
+    assert lingua.t("connected_to", "Casa") == "Connesso a Casa"
+
+
 # ---------------------------------------------------------------- esecuzione
 def main():
     falliti = 0
