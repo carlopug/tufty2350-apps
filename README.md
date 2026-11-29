@@ -84,14 +84,20 @@ one for a makerspace. Each profile has its own name, role, logo, fonts and colou
 
 Configuration lives in `badge.json`; start from `badge.example.json`.
 
+> **Web editor:** [Multi Badge Editor](https://carlopug.github.io/tufty2350-apps/editor/) edits
+> `badge.json` in the browser, with a live preview of the badge and its exact QR code. In Chrome
+> or Edge it saves straight into `apps/multi_badge` on the badge connected over USB. It is a
+> single offline-capable HTML page: see [`docs/editor`](docs/editor/README.md).
+
 - **Layout:** `config` holds the shared layout and transition settings.
 - **Profiles:** each entry in `profiles` holds `NAME`, `ROLE`, `PHONE`, `EMAIL`, `COMPANY`,
   `WEBSITE`, `LOGO`, plus font and colour settings.
 - **Logos:** transparent PNGs, scaled to fit 100×100 px. If a logo file is missing,
   `LOGO_LABEL` is shown as text instead (see `apps/multi_badge/assets/logos/README.txt`).
 - **Fonts:** fonts such as `MonaSans-Medium.af` or `IndieFlower-Regular.af` come from the
-  firmware (`/system/assets/fonts`) and are not part of this repo. Use the `font_viewer` app
-  to see which ones you have.
+  firmware (`/system/assets/fonts`). Use the `font_viewer` app to see which ones you have.
+  These fonts have no accented letters: the badge skips characters such as `à` or `é` in the
+  name and role, while the QR code still contains them.
 - **QR cache:** QR codes are generated on the badge with [uQR](apps/multi_badge/uQR.py)
   (BSD licence, see `uQR_LICENSE.txt`) and cached in `/cache/multi_badge`.
 
@@ -237,7 +243,7 @@ It can differ from the real display by a few pixels, so always confirm on the ba
 ```
 apps/                 the badge apps (copy to /system/apps on the badge)
 dev_checks/           desktop tests and simulator harnesses
-docs/                 extra documentation and screenshots
+docs/                 extra documentation, screenshots and the web editor (docs/editor)
 presentator_dongle/   ESP32-S3 firmware (PlatformIO), tools, tests, 3D-printable case
 secrets.example.py    template for the badge's secrets.py
 ```
@@ -245,5 +251,6 @@ secrets.example.py    template for the badge's secrets.py
 ## Licence
 
 [MIT](LICENSE), except `apps/multi_badge/uQR.py`, which keeps its own BSD licence
-(`apps/multi_badge/uQR_LICENSE.txt`). Fonts and the Badgeware firmware belong to Pimoroni and are
-not included.
+(`apps/multi_badge/uQR_LICENSE.txt`). The Badgeware firmware and its fonts are not included in
+the apps. The web editor in `docs/editor` embeds three firmware fonts (DynaPuff, Indie Flower,
+Mona Sans), which are under the SIL Open Font License: see `docs/editor/fonts/`.
