@@ -36,8 +36,16 @@ chiude. Le voci sono:
 - stato del WiFi, se un'insegna usa la rete: A/C riprova e scarica di nuovo i dati;
 - ripristino, che torna ai valori del file.
 
-Le modifiche fatte dal menu si salvano sul badge (`/state`) e non riscrivono mai
-`scrolled.json`.
+### Le modifiche sul badge sono temporanee
+
+La velocità (SU/GIÙ) e le impostazioni dell'insegna corrente cambiate dal menu sono
+**regolazioni al volo**: durano finché esci dall'app o riavvii il badge. Per tenere una
+modifica, scrivila in `scrolled.json`, con l'[editor web](scrolled-editor/README.it.md)
+oppure a mano. Il file è l'unico posto dove le insegne si impostano in modo stabile, come
+nelle altre app di questo repo.
+
+Sul badge (`/state`) si salvano solo le impostazioni di tutta l'app: luci posteriori e
+lingua. L'app parte sempre dall'insegna indicata da `start` nel file.
 
 ## Il file delle insegne
 
@@ -49,7 +57,7 @@ escluso da git.
 ```json
 {
   "language": "it",
-  "start": 0,
+  "start": 1,
   "defaults": {"font": "yesterday", "led": {"shape": "round", "pitch": 5}},
   "slots": [
     {"mode": "text", "text": "CIAO MAKER! [smile]", "colors": ["#7dffb0", "#4dd6ff"], "effect": "wave"},
@@ -69,7 +77,7 @@ Il controllo è severo. Se qualcosa non va, il badge mostra la riga e il motivo,
 |---|---|---|
 | `slots` | l'elenco delle insegne (obbligatorio, almeno una) | |
 | `language` | `en` o `it`: interfaccia e messaggi d'errore | `en` |
-| `start` | l'insegna mostrata per prima, contando da 0 | `0` |
+| `start` | l'insegna mostrata a ogni avvio, contando da 1 | `1` |
 | `defaults` | stile e `led` comuni a tutte le insegne | |
 | `network` | ora da internet, vedi [sotto](#ora-da-internet) | |
 | `remote` | insegne scaricate da un indirizzo web, vedi [scrolled-feed.it.md](scrolled-feed.it.md) | |

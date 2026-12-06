@@ -57,8 +57,14 @@ SPEED_STEP = 1.25
 REAR_ON = 0.6
 BEAT_MS = 1200  # respiro delle luci posteriori
 
-state = {"slot": None, "speeds": {}, "over": {}, "rear": "off", "lang": None}
-State.load("scrolled", state)
+# Sul badge si salvano solo le impostazioni di tutta l'app (luci posteriori, lingua),
+# come nelle altre app. Velocita', effetto e LED cambiati dal menu valgono finche'
+# l'app resta aperta: per renderli stabili si scrivono in scrolled.json con l'editor.
+state = {"rear": "off", "lang": None}
+if State.load("scrolled", state) and len(state) > 2:  # stato delle versioni precedenti
+    state = {"rear": state["rear"], "lang": state["lang"]}
+    State.save("scrolled", state)
+session = {"speeds": {}, "over": {}}  # numero insegna -> regolazioni, solo in memoria
 
 cfg, error, cfg_file = C.load()
 if state["lang"]:
@@ -89,12 +95,12 @@ def build(i):
     current["i"] = i
     current["mode"] = current["matrix"] = None
     gc.collect()
-    slot = with_overrides(cfg["slots"][i], state["over"].get(str(i), {}))
+    slot = with_overrides(cfg["slots"][i], session["over"].get(str(i), {}))
     current["slot"] = slot
     m = Matrix(slot["led"])
     current["matrix"] = m
     mode = make_mode(slot, m, store)
-    saved = state["speeds"].get(str(i))
+    saved = session["speeds"].get(str(i))
     if saved and getattr(mode, "speed", None) is not None:
         mode.set_speed(saved)
     current["mode"] = mode
@@ -105,8 +111,6 @@ def build(i):
 def go(delta):
     n = len(cfg["slots"])
     build((current["i"] + delta) % n)
-    state["slot"] = current["i"]
-    save()
     show_toast("%d/%d" % (current["i"] + 1, n))
 
 
@@ -118,8 +122,7 @@ def change_speed(up):
     v = v * SPEED_STEP if up else v / SPEED_STEP
     v = max(1, min(200, round(v)))
     mode.set_speed(v)
-    state["speeds"][str(current["i"])] = v
-    save()
+    session["speeds"][str(current["i"])] = v
     show_toast(L.t("t_speed", v))
 
 
@@ -164,15 +167,16 @@ def menu_change(d):
         show_toast(L.t("t_net_retry"))
         return
     if key == "reset":
-        state["over"].pop(k, None)
-        state["speeds"].pop(k, None)
+        session["over"].pop(k, None)
+        session["speeds"].pop(k, None)
     elif key == "rear":
         state["rear"] = value
+        save()
     elif key == "language":
         state["lang"] = L.carica(value)
+        save()
     else:
-        state["over"].setdefault(k, {})[key] = value
-    save()
+        session["over"].setdefault(k, {})[key] = value
     if key not in ("rear", "language"):
         build(current["i"])
     menu.refresh(current["slot"])
@@ -307,6 +311,8 @@ def use_remote(text, quiet=False):
         return False
     remote["text"] = text
     cfg["slots"] = new["slots"]  # network e remote restano quelli del file sul badge
+    session["over"].clear()  # insegne nuove: le regolazioni dal menu non valgono piu'
+    session["speeds"].clear()
     return True
 
 
@@ -418,7 +424,7 @@ for _i in range(12):  # "s1".."s12": vai direttamente all'insegna
 
 if not error:
     setup_net()
-    start = state["slot"] if isinstance(state["slot"], int) else cfg["start"]
+    start = cfg["start"]
     build(start if 0 <= start < len(cfg["slots"]) else 0)
 
 run(update)

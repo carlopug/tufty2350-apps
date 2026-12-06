@@ -184,6 +184,10 @@ round or square LEDs showing:
 | B | pause, or start/stop a countdown or counter |
 | B (hold) | settings menu: effect, colours, LED shape and size, rear lights, language |
 
+Speed and menu changes are on-the-fly adjustments that last until you leave the app; to
+keep them, write them in `scrolled.json` (only rear lights and language are saved on the
+badge).
+
 Signs live in `scrolled.json`; start from `scrolled.example.json`. Bad files show the line
 and the reason on the badge.
 

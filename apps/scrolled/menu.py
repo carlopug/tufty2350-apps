@@ -1,9 +1,10 @@
 # Menu impostazioni sul badge (B tenuto premuto).
 #
 # Le voci cambiano l'insegna corrente dal vivo: l'insegna resta visibile
-# dietro al pannello. Le scelte valgono solo per quell'insegna e si salvano
-# nello stato dell'app (/state), senza riscrivere scrolled.json; "Ripristina"
-# torna ai valori del file. Luci posteriori e lingua valgono per tutta l'app.
+# dietro al pannello. Le scelte valgono solo per quell'insegna e finche' l'app
+# resta aperta (per renderle stabili si usa l'editor); "Ripristina" torna ai
+# valori del file. Luci posteriori e lingua valgono per tutta l'app e si
+# salvano sul badge (/state).
 #
 # SU / GIU  voce     A / C  valore     B  chiude
 

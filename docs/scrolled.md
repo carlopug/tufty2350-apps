@@ -35,7 +35,16 @@ closes. The menu items are:
 - WiFi state, when a sign needs the network: A/C tries again and downloads the data again;
 - reset, which goes back to the values in the file.
 
-Menu changes are saved on the badge (`/state`) and never rewrite `scrolled.json`.
+### Changes on the badge are temporary
+
+The speed (UP/DOWN) and the settings of the current sign changed from the menu are
+**on-the-fly adjustments**: they last until you leave the app or restart the badge. To keep
+a change, write it in `scrolled.json`, with the [web editor](scrolled-editor/README.md) or
+by hand. The file is the only place where signs are set for good, as in the other apps of
+this repo.
+
+Only the settings of the whole app are saved on the badge (`/state`): rear lights and
+language. The app always starts from the sign set by `start` in the file.
 
 ## The signs file
 
@@ -47,7 +56,7 @@ The personal file is git-ignored.
 ```json
 {
   "language": "en",
-  "start": 0,
+  "start": 1,
   "defaults": {"font": "yesterday", "led": {"shape": "round", "pitch": 5}},
   "slots": [
     {"mode": "text", "text": "HELLO MAKERS! [smile]", "colors": ["#7dffb0", "#4dd6ff"], "effect": "wave"},
@@ -67,7 +76,7 @@ example `JSON, line 7: missing a comma or '}'` or `sign 2: "speed" must be a num
 |---|---|---|
 | `slots` | the list of signs (required, at least one) | |
 | `language` | `en` or `it`: interface and error messages | `en` |
-| `start` | the sign shown first, counted from 0 | `0` |
+| `start` | the sign shown at every start, counted from 1 | `1` |
 | `defaults` | style and `led` shared by all signs | |
 | `network` | clock from the internet, see [below](#time-from-the-internet) | |
 | `remote` | the signs downloaded from a web address, see [scrolled-feed.md](scrolled-feed.md) | |
