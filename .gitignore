@@ -4,6 +4,7 @@
 /apps/multi_badge/badge.json
 /apps/presentator/comandi.json
 /apps/presentator/chiave.txt
+/apps/scrolled/scrolled.json
 # logos: only the example is published
 /apps/multi_badge/assets/logos/*
 !/apps/multi_badge/assets/logos/example.png

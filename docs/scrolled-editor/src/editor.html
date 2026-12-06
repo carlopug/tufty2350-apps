@@ -1,0 +1,2009 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrolled Editor</title>
+<meta name="description" content="Editor visuale di scrolled.json per l'app Scrolled del Tufty 2350. Visual editor for scrolled.json of the Tufty 2350 Scrolled app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E4E8EC;
+  --panel: #FFFFFF;
+  --ink: #141E2D;
+  --ink-soft: #4A5568;
+  --ink-faint: #8A94A3;
+  --line: #CDD3DA;
+  --field: #F5F7F9;
+  --signal: #FF7828;
+  --signal-ink: #7A2E00;
+  --ok: #1E8A4C;
+  --danger: #B42318;
+  --bezel: #1B2533;
+  --bezel-edge: #2C394B;
+  --key: #2F3D51;
+  --key-text: #E8EDF3;
+  --radius: 10px;
+  --font: "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+    --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FF8A45;
+    --signal-ink: #FFC49E; --ok: #5FD08E; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+    --key: #263345; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+  --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FF8A45;
+  --signal-ink: #FFC49E; --ok: #5FD08E; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+  --key: #263345; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font);
+  font-size: 15px; line-height: 1.45;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+  position: relative; padding-right: 108px;
+}
+.lang { position: absolute; top: 14px; right: 20px; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.lang-btn { border: 0; background: var(--field); color: var(--ink-soft); padding: 7px 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.lang-btn + .lang-btn { border-left: 1px solid var(--line); }
+.lang-btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.brand h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.source { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source .dirty { color: var(--signal-ink); background: color-mix(in srgb, var(--signal) 24%, transparent); padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  border: 1px solid var(--line); background: var(--field); border-radius: 8px;
+  padding: 7px 13px; cursor: pointer; font-weight: 500; font-size: 14px;
+}
+.btn:hover { border-color: var(--ink-faint); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.small { padding: 4px 9px; font-size: 13px; }
+.btn.danger { color: var(--danger); }
+
+/* ---------- layout ---------- */
+.work {
+  display: grid; grid-template-columns: minmax(200px, 250px) minmax(360px, 1fr) minmax(380px, 1.05fr);
+  gap: 18px; padding: 18px 20px 40px; align-items: start; max-width: 1500px; margin: 0 auto;
+}
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.pane h2 { font-size: 14px; font-weight: 600; margin: 0; padding: 12px 14px 8px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav h2 + .plist:empty::after { content: attr(data-empty); display: block; padding: 4px 10px 10px; font-size: 13px; color: var(--ink-faint); }
+
+/* lists */
+.plist { list-style: none; margin: 0; padding: 0 6px 6px; }
+.plist button {
+  width: 100%; display: grid; grid-template-columns: 10px 1fr; gap: 0 10px; align-items: center;
+  text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 8px; cursor: pointer;
+}
+.plist button:hover { background: var(--field); }
+.plist button[aria-current="true"] { background: var(--ink); color: var(--panel); }
+.plist .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); grid-row: span 2; }
+.plist .dot.err { background: var(--danger); }
+.plist .dot.warn { background: var(--signal); }
+.plist .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .nm.dim { font-weight: 500; font-style: italic; opacity: .75; }
+.plist .sub { font-size: 12px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.ptools + h2 { border-top: 1px solid var(--line); }
+.hint { font-size: 12.5px; color: var(--ink-faint); padding: 0 14px 12px; margin: 0; }
+
+/* form */
+.form { padding: 4px 16px 18px; container-type: inline-size; }
+fieldset { border: 0; margin: 0; padding: 14px 0 6px; border-bottom: 1px solid var(--line); min-width: 0; }
+fieldset:last-child { border-bottom: 0; }
+legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 6px; }
+legend .lg-sub { font-weight: 500; font-size: 12.5px; color: var(--ink-faint); margin-left: 8px; }
+.row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 10px; align-items: start; padding: 5px 0; }
+.row > label, .row > .lbl { padding-top: 5px; font-size: 13.5px; }
+.row .key { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+input[type="text"], input[type="number"], select, textarea {
+  background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-width: 0;
+}
+input[type="text"], textarea { width: 100%; }
+input.mono, textarea.mono { font-family: var(--mono); font-size: 13.5px; }
+textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+input[type="number"] { width: 100px; }
+.note { font-size: 12.5px; color: var(--ink-faint); flex-basis: 100%; margin: 0; }
+.note.err { color: var(--danger); }
+.note.warn { color: var(--signal-ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--field); padding: 6px 12px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.mode-note { font-size: 12.5px; color: var(--ink-faint); margin: 4px 0 2px; }
+
+/* steps */
+.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: step; }
+.step { display: grid; grid-template-columns: 26px minmax(0, 150px) minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--field) 60%, transparent); }
+.step::before { counter-increment: step; content: counter(step); font-family: var(--mono); font-size: 12px; color: var(--ink-faint); padding-top: 7px; text-align: right; }
+.step .ops { display: flex; gap: 4px; }
+.step .ops .btn { padding: 4px 7px; }
+.step .val { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@container (max-width: 470px) {
+  .step { grid-template-columns: 22px 1fr auto; }
+  .step .val { grid-column: 2 / span 2; }
+}
+
+/* key palette */
+.palette { margin-top: 10px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px 10px; }
+.palette p { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-faint); }
+.palette .pg { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; align-items: center; }
+.palette .pg span.lb { font-size: 11.5px; color: var(--ink-faint); width: 86px; flex: none; }
+.kchip { border: 1px solid var(--line); background: var(--field); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 12px; cursor: pointer; }
+.kchip:hover { border-color: var(--ink-faint); }
+.kchip.mod { border-color: color-mix(in srgb, var(--signal) 55%, var(--line)); }
+
+/* status box */
+.status { margin-top: 12px; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.status.err { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.status .st-main { font-weight: 600; }
+.status .st-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--ink-soft); }
+.compat b { font-weight: 600; }
+.compat .no { color: var(--danger); }
+.compat .yes { color: var(--ok); }
+.extra { display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12.5px; padding: 3px 0; }
+
+/* raw file */
+.rawbox textarea { min-height: 360px; font-family: var(--mono); font-size: 13px; white-space: pre; }
+.errbox { margin: 12px 0; padding: 10px 12px; border-radius: 8px; border-left: 3px solid var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); font-size: 14px; }
+
+/* device */
+.device-col { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; }
+.device-pane { padding: 16px; }
+.device {
+  background: var(--bezel); border-radius: 22px; padding: 18px 18px 12px;
+  border: 1px solid var(--bezel-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 10px; margin: 0 auto;
+  width: 100%; max-width: calc(320px * var(--zoom, 2) + 98px);
+}
+.screen-wrap { background: #000; padding: 4px; border-radius: 6px; line-height: 0; }
+canvas#screen { display: block; image-rendering: pixelated; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.side-keys { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.bottom-keys { grid-column: 1; display: flex; justify-content: space-around; padding-top: 2px; }
+.key-btn {
+  background: var(--key); color: var(--key-text); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-weight: 700; font-size: 13px;
+  display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+.key-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.key-btn[disabled] { opacity: .35; cursor: default; }
+.key-cap { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #8FA0B5; line-height: 1.2; }
+.opts { display: grid; gap: 8px; padding: 14px 2px 4px; font-size: 13.5px; }
+.opts label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.opts .note { flex-basis: 100%; }
+.view-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.facts { font-size: 13px; color: var(--ink-soft); padding: 8px 2px 0; margin: 0; }
+.warns { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.warns li { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--signal) 14%, transparent); color: var(--ink); border-left: 3px solid var(--signal); cursor: pointer; }
+.warns li.err { background: color-mix(in srgb, var(--danger) 11%, transparent); border-left-color: var(--danger); }
+.warns li:hover { filter: brightness(.97); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--panel);
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+.empty { padding: 30px 12px; text-align: center; color: var(--ink-soft); }
+footer { max-width: 1500px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--ink-faint); }
+footer p { margin: 4px 0; max-width: 95ch; }
+footer a { color: inherit; }
+
+@media (max-width: 1180px) {
+  .work { grid-template-columns: minmax(330px, 1fr) minmax(300px, .9fr); }
+  .work > .pane { grid-column: 1; }
+  .device-col { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 720px) {
+  .top { padding: 12px 16px; }
+  .brand { flex-basis: 100%; padding-right: 84px; }
+  .lang { top: 12px; right: 16px; }
+  .work { grid-template-columns: 1fr; padding: 12px 16px 30px; gap: 14px; }
+  .device-col {
+    order: -1; grid-column: 1; grid-row: auto; top: 0; z-index: 5; max-height: none; overflow: visible;
+    margin: -12px -16px 0; padding: 8px 16px; background: var(--paper);
+    border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px -10px rgba(0,0,0,.35);
+  }
+  .device-pane { padding: 0; border: 0; background: none; }
+  .device-col .device { max-width: calc(30vh * 4 / 3 + 56px); }
+  .device-col .opts, .device-col .facts { display: none; }
+  .device-col .warns { max-height: 4.6em; overflow-y: auto; margin-top: 6px; }
+  .row { grid-template-columns: 1fr; gap: 4px; }
+  .device { padding: 12px 10px 10px; gap: 8px; grid-template-columns: auto 30px; }
+  .key-btn { width: 30px; height: 30px; }
+  footer { padding: 0 16px 24px; }
+}
+@container (max-width: 430px) { .row { grid-template-columns: 1fr; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* ---------- Scrolled additions ---------- */
+@media (min-width: 1181px) { .work { grid-template-columns: minmax(210px, 260px) minmax(380px, 1fr) minmax(380px, 1.05fr); } }
+.plist .tag { font-family: var(--mono); font-size: 11px; opacity: .7; margin-right: 6px; }
+.colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.colors .sw { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--field); }
+.colors input[type="color"] { width: 34px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
+.colors .x { border: 0; background: none; cursor: pointer; color: var(--ink-faint); font-size: 13px; padding: 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ichip { border: 1px solid var(--line); background: #111; border-radius: 6px; padding: 3px; cursor: pointer; line-height: 0; }
+.ichip:hover { border-color: var(--signal); }
+.ichip canvas { image-rendering: pixelated; }
+.inh { font-size: 12px; color: var(--ink-faint); }
+label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.pa-wrap { display: grid; gap: 8px; }
+.pa-grid { background: #0b0b0b; border-radius: 6px; cursor: crosshair; image-rendering: pixelated; max-width: 100%; touch-action: none; }
+.pa-pal { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pa-pal .pc { display: inline-flex; align-items: center; gap: 4px; border: 2px solid transparent; border-radius: 8px; padding: 2px 4px; background: var(--field); cursor: pointer; font-family: var(--mono); font-size: 12px; }
+.pa-pal .pc[aria-pressed="true"] { border-color: var(--signal); }
+.pa-pal input[type="color"] { width: 26px; height: 22px; border: 0; padding: 0; background: none; }
+.pa-size { display: flex; gap: 10px; align-items: center; font-size: 13px; flex-wrap: wrap; }
+.pa-size input { width: 70px; }
+.sec-note { font-size: 12.5px; color: var(--ink-faint); margin: 2px 0 6px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Scrolled Editor</h1>
+    <span class="source" id="source"></span>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnOpenDir" data-i18n="btn.openDir" data-i18n-title="btn.openDir.t"></button>
+    <button class="btn" id="btnOpenFile" data-i18n="btn.openFile"></button>
+    <button class="btn" id="btnNew" data-i18n="btn.new" data-i18n-title="btn.new.t"></button>
+    <button class="btn primary" id="btnSave" title="Ctrl+S" data-i18n="btn.save"></button>
+    <button class="btn" id="btnDownload" data-i18n="btn.download"></button>
+  </div>
+  <div class="lang" role="group" data-i18n-aria="lang.group">
+    <button type="button" class="lang-btn" data-lang="it" lang="it" title="Italiano">IT</button>
+    <button type="button" class="lang-btn" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+  <input type="file" id="inFile" accept=".json,application/json" hidden>
+  <input type="file" id="inDir" webkitdirectory multiple hidden>
+</header>
+
+<main class="work" id="work">
+  <section class="pane nav" aria-labelledby="hSlots">
+    <h2 data-i18n="file.h"></h2>
+    <ul class="plist" id="flist"></ul>
+    <h2 id="hSlots" data-i18n="slots"></h2>
+    <ul class="plist" id="slist" data-i18n-empty="slots.empty"></ul>
+    <div class="ptools">
+      <select id="addMode" data-i18n-aria="op.addMode"></select>
+      <button class="btn small" id="sAdd" data-i18n="op.add"></button>
+      <button class="btn small" id="sDup" data-i18n="op.dup"></button>
+      <button class="btn small" id="sDel" data-i18n="op.del"></button>
+      <button class="btn small" id="sUp" data-i18n-aria="op.up">▲</button>
+      <button class="btn small" id="sDown" data-i18n-aria="op.down">▼</button>
+    </div>
+    <p class="hint" data-i18n="nav.hint"></p>
+  </section>
+
+  <section class="pane">
+    <div class="form" id="form"></div>
+  </section>
+
+  <section class="device-col">
+    <div class="pane device-pane">
+      <div class="device">
+        <div class="screen-wrap"><canvas id="screen" width="320" height="240" role="img" data-i18n-aria="screen"></canvas></div>
+        <div class="side-keys">
+          <div class="key-cap"><button class="key-btn" disabled>▲</button></div>
+          <div class="key-cap"><button class="key-btn" disabled>▼</button></div>
+        </div>
+        <div class="bottom-keys">
+          <div class="key-cap"><button class="key-btn" id="kA" data-i18n-title="k.a">A</button></div>
+          <div class="key-cap"><button class="key-btn" id="kB" data-i18n-title="k.b">B</button></div>
+          <div class="key-cap"><button class="key-btn" id="kC" data-i18n-title="k.c">C</button></div>
+        </div>
+      </div>
+      <div class="opts">
+        <div class="view-opts">
+          <label><span data-i18n="opt.zoom"></span>
+            <select id="optZoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
+          </label>
+          <button class="btn small" id="btnPng" data-i18n="btn.png"></button>
+        </div>
+        <p class="note" data-i18n="pv.note"></p>
+      </div>
+      <p class="facts" id="facts"></p>
+      <ul class="warns" id="warns" aria-live="polite"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="foot.1"></p>
+  <p data-i18n-html="foot.2"></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// ======================================================================
+// Embedded data (inserted by build.py from apps/scrolled)
+// ======================================================================
+const APP = /*__APP__*/{};
+const BADGE_LANG = /*__BADGE_LANG__*/{};
+const EXAMPLE_TEXT = /*__EXAMPLE__*/"";
+const FONT_DATA = /*__FONTS__*/{};
+
+// ======================================================================
+// Python compatibility: config.py runs on Python values
+// ======================================================================
+class PyFloat { constructor(v) { this.v = v; } }
+const isDict = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof PyFloat);
+const isNum = (v) => typeof v === "number" || v instanceof PyFloat;
+const numV = (v) => (v instanceof PyFloat ? v.v : v);
+const isStr = (v) => typeof v === "string";
+const cpLen = (s) => Array.from(s).length;
+
+function pyFloatRepr(v) {
+  if (Number.isNaN(v)) return "nan";
+  if (!Number.isFinite(v)) return v > 0 ? "inf" : "-inf";
+  const s = String(v);
+  return /^-?\d+$/.test(s) ? s + ".0" : s;
+}
+function pyStr(v) {
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return String(v);
+  if (typeof v === "boolean") return v ? "True" : "False";
+  if (v === null || v === undefined) return "None";
+  if (v instanceof PyFloat) return pyFloatRepr(v.v);
+  return String(v);
+}
+function pyFormat(s, args) {
+  let i = 0, bad = false;
+  const out = s.replace(/%(0?\d*)([sdx%])/g, (m, w, c) => {
+    if (c === "%") return "%";
+    if (i >= args.length) { bad = true; return m; }
+    const a = args[i++];
+    if (c === "s") return pyStr(a);
+    let n = typeof a === "boolean" ? Number(a) : a instanceof PyFloat ? Math.trunc(a.v) : a;
+    if (typeof n !== "number") { bad = true; return m; }
+    let v = c === "x" ? Math.trunc(n).toString(16) : String(Math.trunc(n));
+    if (w) v = v.padStart(parseInt(w, 10), w.startsWith("0") ? "0" : " ");
+    return v;
+  });
+  return bad || i !== args.length ? null : out;
+}
+// lingua.t(): missing key -> English -> the key itself
+function bt(lang, key, ...args) {
+  const base = BADGE_LANG.en || {}, tx = BADGE_LANG[lang] || base;
+  const s = tx[key] || base[key] || key;
+  if (!args.length) return s;
+  const f = pyFormat(s, args);
+  return f === null ? s : f;
+}
+
+// json.loads() of CPython: strict JSON plus NaN/Infinity; floats kept apart from ints
+function pyJsonLoads(s) {
+  let i = 0;
+  const fail = () => { const e = new SyntaxError("JSON"); e.pos = i; throw e; };
+  const ws = () => { while (i < s.length && (s[i] === " " || s[i] === "\t" || s[i] === "\n" || s[i] === "\r")) i++; };
+  const NUM = /-?(?:0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?/y;
+  function str() {
+    i++; let out = "";
+    for (;;) {
+      if (i >= s.length) fail();
+      const c = s[i];
+      if (c === '"') { i++; return out; }
+      if (c === "\\") {
+        const e = s[i + 1];
+        const map = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+        if (e in map) { out += map[e]; i += 2; continue; }
+        if (e === "u") {
+          const h = s.slice(i + 2, i + 6);
+          if (!/^[0-9a-fA-F]{4}$/.test(h)) fail();
+          out += String.fromCharCode(parseInt(h, 16)); i += 6; continue;
+        }
+        fail();
+      }
+      if (c.charCodeAt(0) < 32) fail();
+      out += c; i++;
+    }
+  }
+  function value() {
+    ws();
+    const c = s[i];
+    if (c === '"') return str();
+    if (c === "{") {
+      i++; const o = {}; ws();
+      if (s[i] === "}") { i++; return o; }
+      for (;;) {
+        ws(); if (s[i] !== '"') fail();
+        const k = str(); ws();
+        if (s[i] !== ":") fail();
+        i++;
+        const v = value();
+        if (k in o) delete o[k];  // Python keeps the last value, in the position of the first: close enough
+        o[k] = v; ws();
+        if (s[i] === ",") { i++; continue; }
+        if (s[i] === "}") { i++; return o; }
+        fail();
+      }
+    }
+    if (c === "[") {
+      i++; const a = []; ws();
+      if (s[i] === "]") { i++; return a; }
+      for (;;) {
+        a.push(value()); ws();
+        if (s[i] === ",") { i++; continue; }
+        if (s[i] === "]") { i++; return a; }
+        fail();
+      }
+    }
+    if (s.startsWith("null", i)) { i += 4; return null; }
+    if (s.startsWith("true", i)) { i += 4; return true; }
+    if (s.startsWith("false", i)) { i += 5; return false; }
+    NUM.lastIndex = i;
+    const m = NUM.exec(s);
+    if (m) {
+      i += m[0].length;
+      return m[1] || m[2] ? new PyFloat(Number(m[0])) : Number(m[0]);
+    }
+    if (s.startsWith("NaN", i)) { i += 3; return new PyFloat(NaN); }
+    if (s.startsWith("Infinity", i)) { i += 8; return new PyFloat(Infinity); }
+    if (s.startsWith("-Infinity", i)) { i += 9; return new PyFloat(-Infinity); }
+    fail();
+  }
+  const v = value(); ws();
+  if (i < s.length) fail();
+  return v;
+}
+
+// Port of jsoncheck.errore_json(): the strict check that gives the line of the error
+const PYFLOAT = /^[+-]?(?:(?:\d(?:_?\d)*)?\.\d(?:_?\d)*|\d(?:_?\d)*\.?)(?:[eE][+-]?\d(?:_?\d)*)?$|^[+-]?(?:inf|infinity|nan)$/i;
+function strictJsonError(t) {
+  let i = 0;
+  const fine = (pos, key, ...args) => ({ fine: true, pos, key, args });
+  const spazi = () => { while (i < t.length && " \t\r\n".includes(t[i])) i++; };
+  const car = () => { spazi(); if (i >= t.length) throw fine(i, "jp_trunc"); return t[i]; };
+  const atteso = (c) => { if (car() !== c) throw fine(i, "jp_expected", c); i++; };
+  function stringa() {
+    if (car() !== '"') throw fine(i, "jp_string");
+    i++;
+    while (i < t.length) {
+      const c = t[i];
+      if (c === "\\") { i += 2; continue; }
+      if (c === "\n") throw fine(i, "jp_unclosed_nl");
+      i++;
+      if (c === '"') return;
+    }
+    throw fine(i, "jp_unclosed");
+  }
+  function valore() {
+    let c = car();
+    if (c === "{") {
+      i++;
+      if (car() === "}") { i++; return; }
+      for (;;) {
+        stringa(); atteso(":"); valore();
+        c = car();
+        if (c === ",") { i++; if (car() === "}") throw fine(i, "jp_extra_comma"); }
+        else if (c === "}") { i++; return; }
+        else throw fine(i, "jp_comma_brace");
+      }
+    } else if (c === "[") {
+      i++;
+      if (car() === "]") { i++; return; }
+      for (;;) {
+        valore();
+        c = car();
+        if (c === ",") { i++; if (car() === "]") throw fine(i, "jp_extra_comma"); }
+        else if (c === "]") { i++; return; }
+        else throw fine(i, "jp_comma_bracket");
+      }
+    } else if (c === '"') {
+      stringa();
+    } else {
+      const inizio = i;
+      while (i < t.length && !" \t\r\n,]}".includes(t[i])) i++;
+      const parola = t.slice(inizio, i);
+      if (parola === "true" || parola === "false" || parola === "null") return;
+      if (!PYFLOAT.test(parola.trim())) throw fine(inizio, "jp_value");
+    }
+  }
+  try {
+    valore(); spazi();
+    if (i < t.length) throw fine(i, "jp_after");
+    return null;
+  } catch (e) {
+    if (!e || !e.fine) throw e;
+    const riga = (t.slice(0, e.pos).match(/\n/g) || []).length + 1;
+    return { riga, key: e.key, args: e.args };
+  }
+}
+
+// ======================================================================
+// Port of config.py: the same checks, the same messages (lang/*.json)
+// ======================================================================
+class CfgError { constructor(msg) { this.msg = msg; } }
+let VL = "en";  // language of the badge messages while checking
+const BT = (key, ...args) => bt(VL, key, ...args);
+const cerr = (key, ...args) => new CfgError(BT(key, ...args));
+
+function parseColor(v, where, key) {
+  if (isStr(v) && v.startsWith("#")) {
+    let h = v.slice(1);
+    if (cpLen(h) === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (cpLen(h) === 6 && /^[0-9a-fA-F]{6}$/.test(h)) return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  throw cerr("cf_color", where, key);
+}
+function cColors(v, where, key, maxn = 16) {
+  if (!Array.isArray(v) || !(v.length >= 1 && v.length <= maxn)) throw cerr("cf_colors", where, key, maxn);
+  return v.map((c) => parseColor(c, where, key));
+}
+// lo/hi are given as Python prints them ("0.2", "1.0", "3")
+function cNumber(v, where, key, lo, hi, integer = false) {
+  let ok = isNum(v);
+  const n = numV(v);
+  if (ok && integer && !Number.isInteger(n)) ok = false;
+  if (!ok || !(Number(lo) <= n && n <= Number(hi))) throw cerr("cf_range", where, key, lo, hi);
+  return n;
+}
+function cBool(v, where, key) { if (typeof v !== "boolean") throw cerr("cf_bool", where, key); return v; }
+function cChoice(v, where, key, choices) { if (!choices.includes(v)) throw cerr("cf_choice", where, key, choices.join(", ")); return v; }
+function cText(v, where, key, allowEmpty = false) { if (!isStr(v) || (!allowEmpty && !v.trim())) throw cerr("cf_text", where, key); return v; }
+function cObj(v, where, key) { if (!isDict(v)) throw cerr("cf_obj", where, key); return v; }
+function checkKeys(d, allowed, where) { for (const k of Object.keys(d)) if (!allowed.includes(k)) throw cerr("cf_unknown", where, k); }
+const get = (d, k, dflt) => (k in d ? d[k] : dflt);
+
+const BASE_LED = () => ({ shape: APP.defaultLed.shape, pitch: APP.defaultLed.pitch, off_color: parseColor(APP.defaultLed.off_color, "", "") });
+const BASE_STYLE = () => ({ ...APP.defaultStyle, colors: APP.defaultStyle.colors.map((c) => parseColor(c, "", "")) });
+
+function cLed(d, base, where) {
+  d = cObj(d, where, "led");
+  checkKeys(d, Object.keys(APP.defaultLed), where + " > led");
+  const out = { ...base }, w = where + " > led";
+  if ("shape" in d) out.shape = cChoice(d.shape, w, "shape", APP.shapes);
+  if ("pitch" in d) out.pitch = cNumber(d.pitch, w, "pitch", "3", "12", true);
+  if ("off_color" in d) out.off_color = parseColor(d.off_color, w, "off_color");
+  return out;
+}
+function cStyle(d, base, where) {
+  const out = { ...base };
+  if ("font" in d) out.font = cText(d.font, where, "font");
+  if ("size" in d) out.size = d.size === "auto" ? "auto" : cNumber(d.size, where, "size", "1", "20", true);
+  if ("fill" in d) out.fill = cNumber(d.fill, where, "fill", "0.2", "1.0");
+  if ("colors" in d) out.colors = cColors(d.colors, where, "colors", APP.maxColors);
+  if ("moving_gradient" in d) out.moving_gradient = cBool(d.moving_gradient, where, "moving_gradient");
+  if ("effect" in d) out.effect = cChoice(d.effect, where, "effect", APP.effects);
+  if ("effect_speed" in d) out.effect_speed = cNumber(d.effect_speed, where, "effect_speed", "0.25", "4");
+  return out;
+}
+const PYINT = /^\s*[+-]?\d(?:_?\d)*\s*$/;
+const pyInt = (s) => { if (!PYINT.test(s)) throw new Error("int"); return parseInt(s.replace(/_/g, ""), 10); };
+function cDuration(v, where) {
+  const parts = isStr(v) ? v.split(":") : [];
+  let nums;
+  try { nums = parts.map(pyInt); } catch { nums = []; }
+  if (![2, 3].includes(nums.length) || nums.some((n) => n < 0) || nums.slice(1).some((n) => n > 59)) throw cerr("cf_duration", where);
+  let sec = 0;
+  for (const n of nums) sec = sec * 60 + n;
+  if (sec <= 0) throw cerr("cf_duration", where);
+  return sec;
+}
+function cTarget(v, where) {
+  try {
+    if (!isStr(v)) throw new Error();
+    const p = v.split(" ");
+    if (p.length !== 2) throw new Error();
+    const ymd = p[0].split("-").map(pyInt);
+    if (ymd.length !== 3) throw new Error();
+    const hms = p[1].split(":").map(pyInt);
+    if (hms.length === 2) hms.push(0);
+    if (hms.length !== 3) throw new Error();
+    const [y, mo, d] = ymd, [h, mi, s] = hms;
+    if (!(y >= 2000 && y <= 2099 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && h >= 0 && h <= 23 && mi >= 0 && mi <= 59 && s >= 0 && s <= 59)) throw new Error();
+    return [y, mo, d, h, mi, s];
+  } catch { throw cerr("cf_target", where); }
+}
+function cPixelart(d, out, where) {
+  const rows = d.rows;
+  if (!Array.isArray(rows) || !rows.length || !rows.every(isStr)) throw cerr("cf_rows", where);
+  const width = Math.max(...rows.map(cpLen));
+  if (width > 64 || rows.length > 48) throw cerr("cf_rows", where);
+  const pal = cObj(get(d, "palette", {}), where, "palette");
+  const palette = {};
+  for (const [ch, col] of Object.entries(pal)) {
+    if (cpLen(ch) !== 1 || ch === ".") throw cerr("cf_palette_key", where, ch);
+    palette[ch] = parseColor(col, where, "palette > " + ch);
+  }
+  for (const r of rows) for (const ch of r) if (!". ".includes(ch) && !(ch in palette)) throw cerr("cf_palette_missing", where, ch);
+  out.rows = rows.map((r) => r + ".".repeat(width - cpLen(r)));
+  out.palette = palette;
+}
+function cUrl(v, where, key) {
+  if (!isStr(v) || !(v.startsWith("http://") || v.startsWith("https://")) || v.includes(" ")) throw cerr("cf_url", where, key);
+  return v;
+}
+function cCurrency(v, where, key) {
+  if (!isStr(v) || cpLen(v) !== 3 || !/^\p{L}{3}$/u.test(v)) throw cerr("cf_currency", where, key);
+  return v.toUpperCase();
+}
+function cFeed(d, out, where) {
+  if (!("source" in d)) throw cerr("cf_required", where, "source");
+  const src = out.source = cChoice(d.source, where, "source", APP.sources);
+  const own = { url: ["url", "field"], weather: ["lat", "lon", "name"], exchange: ["from", "to"] };
+  const need = { url: ["url"], weather: ["lat", "lon"], exchange: ["from", "to"] }[src];
+  for (const [s, keys] of Object.entries(own)) for (const k of keys) if (s !== src && k in d) throw cerr("cf_feed_key", where, k, src);
+  for (const k of need) if (!(k in d)) throw cerr("cf_required", where, k);
+  if (src === "url") {
+    out.url = cUrl(d.url, where, "url");
+    if ("field" in d) out.field = cText(d.field, where, "field");
+  } else if (src === "weather") {
+    out.lat = cNumber(d.lat, where, "lat", "-90", "90");
+    out.lon = cNumber(d.lon, where, "lon", "-180", "180");
+    out.name = cText(get(d, "name", ""), where, "name", true);
+  } else {
+    out.from = cCurrency(d.from, where, "from");
+    out.to = cCurrency(d.to, where, "to");
+  }
+  out.template = cText(get(d, "template", APP.templates[src]), where, "template");
+  out.every = cNumber(get(d, "every", APP.every[src]), where, "every", "30", "86400", true);
+  out.text = cText(get(d, "text", "..."), where, "text", true);
+  out.direction = cChoice(get(d, "direction", "rtl"), where, "direction", APP.directions);
+  out.speed = cNumber(get(d, "speed", APP.defaultText.speed), where, "speed", "1", "200");
+}
+function cSlot(d, n, defaults) {
+  const where = BT("where_slot", n);
+  d = cObj(d, BT("where_file"), where);
+  if (!("mode" in d)) throw cerr("cf_required", where, "mode");
+  const mode = cChoice(d.mode, where, "mode", APP.modes);
+  let allowed = ["mode", "led", ...APP.modeKeys[mode]];
+  if (APP.styleModes.includes(mode)) allowed = allowed.concat(Object.keys(APP.defaultStyle));
+  checkKeys(d, allowed, where);
+  const out = { mode, led: "led" in d ? cLed(d.led, defaults.led, where) : { ...defaults.led } };
+  if (APP.styleModes.includes(mode)) Object.assign(out, cStyle(d, defaults.style, where));
+  if (mode === "text") {
+    if (!("text" in d)) throw cerr("cf_required", where, "text");
+    out.text = cText(d.text, where, "text");
+    out.direction = cChoice(get(d, "direction", "rtl"), where, "direction", APP.directions);
+    out.speed = cNumber(get(d, "speed", APP.defaultText.speed), where, "speed", "1", "200");
+  } else if (mode === "clock") {
+    out.h24 = cBool(get(d, "h24", true), where, "h24");
+    out.seconds = cBool(get(d, "seconds", true), where, "seconds");
+  } else if (mode === "countdown") {
+    if (("duration" in d) === ("target" in d)) throw cerr("cf_countdown", where);
+    if ("duration" in d) out.duration = cDuration(d.duration, where);
+    else out.target = cTarget(d.target, where);
+    out.end_message = cText(get(d, "end_message", APP.endMessage), where, "end_message", true);
+  } else if (mode === "count") {
+    out.start = cNumber(get(d, "start", 0), where, "start", "0", "359999", true);
+    out.up = cBool(get(d, "up", true), where, "up");
+  } else if (mode === "pixelart") {
+    cPixelart(d, out, where);
+  } else if (mode === "feed") {
+    cFeed(d, out, where);
+  }
+  return out;
+}
+function cNetwork(d) {
+  const where = BT("where_network");
+  d = cObj(d, BT("where_file"), "network");
+  checkKeys(d, Object.keys(APP.defaultNetwork), where);
+  const out = { ...APP.defaultNetwork };
+  if ("ntp" in d) out.ntp = cBool(d.ntp, where, "ntp");
+  if ("utc_offset" in d) out.utc_offset = cNumber(d.utc_offset, where, "utc_offset", "-12", "14");
+  if ("dst" in d) out.dst = cChoice(d.dst, where, "dst", APP.dstRules);
+  return out;
+}
+function cRemote(d) {
+  const where = BT("where_remote");
+  d = cObj(d, BT("where_file"), "remote");
+  checkKeys(d, ["url", "every"], where);
+  if (!("url" in d)) throw cerr("cf_required", where, "url");
+  return { url: cUrl(d.url, where, "url"), every: cNumber(get(d, "every", 60), where, "every", "5", "1440", true) };
+}
+function cDefaults(d) {
+  const where = BT("where_defaults");
+  d = cObj(d, BT("where_file"), "defaults");
+  checkKeys(d, ["led", ...Object.keys(APP.defaultStyle)], where);
+  return { led: "led" in d ? cLed(d.led, BASE_LED(), where) : BASE_LED(), style: cStyle(d, BASE_STYLE(), where) };
+}
+function guessLanguage(text) {
+  const i = text.indexOf('"language"');
+  if (i < 0) return null;
+  const a = text.indexOf('"', text.indexOf(":", i) + 1);
+  const b = text.indexOf('"', a + 1);
+  if (a < 0 || b < 0 || b - a > 12) return null;
+  return text.slice(a + 1, b);
+}
+const knownLang = (c) => (c && BADGE_LANG[c] ? c : "en");
+// config.load() on a text: -> {cfg, err, lang}; lang = language of the messages
+function parseConfig(text) {
+  VL = knownLang(guessLanguage(text));
+  const lang = VL;
+  const je = strictJsonError(text);
+  if (je) return { cfg: null, err: BT("cj_line", je.riga, BT(je.key, ...je.args)), lang, line: je.riga };
+  let dati;
+  try { dati = pyJsonLoads(text); } catch { return { cfg: null, err: BT("cj_invalid"), lang }; }
+  try {
+    if (!isDict(dati)) throw cerr("cf_root");
+    checkKeys(dati, ["language", "start", "defaults", "slots", "network", "remote"], BT("where_file"));
+    const defaults = "defaults" in dati ? cDefaults(dati.defaults) : { led: BASE_LED(), style: BASE_STYLE() };
+    const slots = dati.slots;
+    if (!Array.isArray(slots) || !slots.length) throw cerr("cf_no_slots");
+    const out = slots.map((s, i) => cSlot(s, i + 1, defaults));
+    const start = cNumber(get(dati, "start", 1), BT("where_file"), "start", "1", String(out.length), true);
+    const lg = get(dati, "language", "en");
+    return { cfg: { language: isStr(lg) ? lg : "en", start: start - 1, slots: out,
+      network: "network" in dati ? cNetwork(dati.network) : { ...APP.defaultNetwork },
+      remote: "remote" in dati ? cRemote(dati.remote) : null }, err: null, lang };
+  } catch (e) {
+    if (e instanceof CfgError) return { cfg: null, err: e.msg, lang };
+    throw e;
+  }
+}
+// each sign on its own (for the list): -> [{slot} | {err}]
+function checkSlots(raw, lang) {
+  VL = lang;
+  let defaults;
+  try { defaults = "defaults" in raw ? cDefaults(raw.defaults) : null; } catch { defaults = null; }
+  if (!defaults) defaults = { led: BASE_LED(), style: BASE_STYLE() };
+  const slots = Array.isArray(raw.slots) ? raw.slots : [];
+  return slots.map((s, i) => {
+    try { return { slot: cSlot(s, i + 1, defaults) }; } catch (e) { if (e instanceof CfgError) return { err: e.msg }; throw e; }
+  });
+}
+
+// ======================================================================
+// Pure helpers ported from the app (icons.py, effects.py, timefmt.py, feeds.py)
+// ======================================================================
+function splitIcons(text) {
+  const out = []; let buf = "", i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === "[") {
+      const j = text.indexOf("]", i + 1);
+      if (j > i && Object.hasOwn(APP.icons, text.slice(i + 1, j))) {
+        if (buf) { out.push(["t", buf]); buf = ""; }
+        out.push(["i", text.slice(i + 1, j)]);
+        i = j + 1; continue;
+      }
+    }
+    buf += c; i++;
+  }
+  if (buf) out.push(["t", buf]);
+  return out;
+}
+const FX = APP.fx;
+const amp = (scale, k) => Math.max(1, Math.trunc(scale * k + 0.5));
+function rand01(a, b) {
+  // same integer hash as effects._rand (Python ints are unbounded: use BigInt, keep 64 bits)
+  let x = (BigInt(a) * 73856093n) ^ (BigInt(b) * 19349663n);
+  x = (x ^ (x >> 13n)) * 1274126177n;
+  return Number((x ^ (x >> 16n)) & 0xFFFFn) / 65535;
+}
+const pyRound = (v) => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r; };
+const pyMod = (a, b) => ((a % b) + b) % b;
+function fx(effect, i, n, t, speed, scale) {
+  t = t * speed;
+  if (effect === "blink") return [0, pyMod(t, FX.BLINK_MS) < FX.BLINK_MS * 0.6];
+  if (effect === "wave") {
+    const a = 2 * Math.PI * t / FX.WAVE_MS - i * FX.WAVE_STEP;
+    return [Math.trunc(pyRound(Math.sin(a) * amp(scale, 0.8))), true];
+  }
+  if (effect === "bounce") {
+    const ph = pyMod(t, FX.BOUNCE_MS) / FX.BOUNCE_MS * (1 + FX.BOUNCE_HOP) - i / Math.max(1, n);
+    if (ph >= 0 && ph < FX.BOUNCE_HOP) return [-Math.trunc(pyRound(Math.sin(ph / FX.BOUNCE_HOP * Math.PI) * amp(scale, 1.5))), true];
+    return [0, true];
+  }
+  if (effect === "shake") {
+    const k = Math.floor(t / FX.SHAKE_MS);
+    return [Math.trunc(pyRound((rand01(k, i) * 2 - 1) * amp(scale, 0.5))), true];
+  }
+  if (effect === "typewriter") {
+    const k = pyMod(Math.floor(t / FX.TYPE_MS), n + FX.TYPE_HOLD);
+    return [0, i < k];
+  }
+  return [0, true];
+}
+const p2 = (n) => String(n).padStart(2, "0");
+function clockText(d, h24, seconds) {
+  const h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+  const hh = h24 ? p2(h) : String(h % 12 || 12);
+  if (seconds) return [`${hh}:${p2(m)}:${p2(s)}`, true];
+  return [`${hh}:${p2(m)}`, s % 2 === 0];
+}
+function span(sec) {
+  sec = Math.max(0, Math.trunc(sec));
+  const d = Math.floor(sec / 86400); let r = sec % 86400;
+  const h = Math.floor(r / 3600); r %= 3600;
+  const m = Math.floor(r / 60), s = r % 60;
+  if (d) return `${d}d ${p2(h)}:${p2(m)}`;
+  if (h) return `${h}:${p2(m)}:${p2(s)}`;
+  return `${p2(m)}:${p2(s)}`;
+}
+// feed preview: the template filled with sample data (the badge downloads the real one)
+function feedSample(slot, lang) {
+  const tpl = slot.template;
+  if (slot.source === "weather")
+    return tpl.replace("{name}", slot.name).replace("{icon}", "[sun]").replace("{temp}", "4").replace("{sky}", bt(lang, "w_clear"));
+  if (slot.source === "exchange")
+    return tpl.replace("{from}", slot.from).replace("{to}", slot.to).replace("{rate}", "1.0826");
+  return tpl.replace("{}", t("pv.urlSample"));
+}
+
+// ======================================================================
+// Firmware pixel fonts (.ppf) and the LED matrix
+// ======================================================================
+function b64ToBytes(b64) { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+function parsePPF(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== "ppf!") throw new Error("ppf");
+  const count = dv.getUint32(6), width = dv.getUint16(10), height = dv.getUint16(12);
+  const bpr = (width + 7) >> 3, size = bpr * height;
+  let off = 46;
+  const glyphs = new Map(), table = [];
+  for (let i = 0; i < count; i++) { table.push([dv.getUint32(off), dv.getUint16(off + 4)]); off += 6; }
+  table.forEach(([cp, w], i) => glyphs.set(cp, { w, data: u8.subarray(off + i * size, off + (i + 1) * size) }));
+  return { width, height, bpr, glyphs };
+}
+const FONTS = {};
+for (const [name, b64] of Object.entries(FONT_DATA)) FONTS[name] = parsePPF(b64ToBytes(b64));
+const FONT_NAMES = Object.keys(FONTS).sort();
+const bit = (f, g, r, c) => (g.data[r * f.bpr + (c >> 3)] >> (7 - (c & 7))) & 1;
+const hasGlyph = (f, c) => c === " " || f.glyphs.has(c.codePointAt(0));
+
+// space = width / 3, every glyph advances by its width + 1 (picovector pixel_font)
+function measure(f, s, scale) {
+  let caret = 0;
+  for (const c of s) {
+    if (c === " ") { caret += Math.floor(f.width / 3); continue; }
+    const g = f.glyphs.get(c.codePointAt(0));
+    if (g) caret += g.w + 1;
+  }
+  return caret * scale;
+}
+const boxCache = {}, inkCache = {};
+function glyphBox(name) {
+  if (!(name in boxCache)) {
+    const f = FONTS[name]; let top = null, bottom = null;
+    for (const c of "HELO") {
+      const g = f.glyphs.get(c.codePointAt(0)); if (!g) continue;
+      for (let r = 0; r < f.height; r++) for (let x = 0; x < g.w; x++) if (bit(f, g, r, x)) { top = top === null ? r : Math.min(top, r); bottom = bottom === null ? r : Math.max(bottom, r); }
+    }
+    boxCache[name] = top === null ? [0, 8] : [top, bottom - top + 1];
+  }
+  return boxCache[name];
+}
+function inkOf(name, c) {
+  const k = name + "\u0000" + c;
+  if (!(k in inkCache)) {
+    const f = FONTS[name], g = f.glyphs.get(c.codePointAt(0));
+    let left = null, right = null;
+    if (g) for (let x = 0; x < g.w; x++) for (let r = 0; r < f.height; r++) if (bit(f, g, r, x)) { if (left === null) left = x; right = x; break; }
+    inkCache[k] = left === null ? [0, 0] : [left, right - left + 1];
+  }
+  return inkCache[k];
+}
+const rgbInt = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
+const hexToRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+class Matrix {
+  constructor(led) {
+    const p = this.p = led.pitch;
+    this.w = Math.ceil(320 / p); this.h = Math.ceil(240 / p);
+    this.buf = new Int32Array(this.w * this.h);
+    this.off = rgbInt(led.off_color);
+    this.tile = new Uint8Array(p * p);
+    const c = p / 2, r2 = (p * 0.45) ** 2;
+    for (let y = 0; y < p; y++) for (let x = 0; x < p; x++)
+      this.tile[y * p + x] = led.shape === "round" ? ((x + 0.5 - c) ** 2 + (y + 0.5 - c) ** 2 <= r2 ? 1 : 0) : (x < p - 1 && y < p - 1 ? 1 : 0);
+  }
+  begin() { this.buf.fill(-1); }
+  set(x, y, c) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.buf[y * this.w + x] = c; }
+  rect(x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, c); }
+  present(img) {
+    const d = img.data, p = this.p;
+    for (let y = 0; y < 240; y++) {
+      const ly = (y / p) | 0, ty = y % p;
+      for (let x = 0; x < 320; x++) {
+        const o = (y * 320 + x) * 4;
+        let c = 0;
+        if (this.tile[ty * p + (x % p)]) { c = this.buf[ly * this.w + ((x / p) | 0)]; if (c < 0) c = this.off; }
+        d[o] = c >> 16 & 255; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; d[o + 3] = 255;
+      }
+    }
+  }
+}
+
+// ledtext.LedText
+class LedText {
+  constructor(style, m) {
+    this.m = m;
+    this.fontOk = !!FONTS[style.font];
+    this.fname = this.fontOk ? style.font : APP.fallbackFont;
+    this.font = FONTS[this.fname];
+    const [top, gh] = glyphBox(this.fname);
+    this.scale = style.size === "auto" ? Math.max(1, Math.floor(m.h * style.fill / gh)) : style.size;
+    this.box = [top, gh];
+    this.place();
+    const cols = style.colors;
+    this.moving = style.moving_gradient && cols.length > 1;
+    if (cols.length === 1) { this.solid = rgbInt(cols[0]); this.stops = null; }
+    else {
+      let seq = cols;
+      if (this.moving) { const cyc = cols.concat([cols[0]]); seq = cyc.concat(cyc.slice(1)); }
+      const n = seq.length - 1;
+      this.stops = seq.map((c, i) => [i / n, c]);
+    }
+  }
+  place() { const [top, gh] = this.box; this.y = Math.floor((this.m.h - gh * this.scale) / 2) - top * this.scale; this.gh = gh * this.scale; }
+  setScale(n) { this.scale = n; this.place(); }
+  measure(s) { return measure(this.font, s, this.scale); }
+  paint(x, width, t) {
+    if (!this.stops) return;
+    const sp = Math.max(width, 8);
+    if (this.moving) { const off = pyMod(t * APP.gradientSpeed / 1000, sp); this.g0 = x - sp + off; this.g1 = x + sp + off; }
+    else { this.g0 = x; this.g1 = x + sp; }
+  }
+  colorAt(px) {
+    if (!this.stops) return this.solid;
+    let u = (px - this.g0) / (this.g1 - this.g0);
+    u = Math.min(1, Math.max(0, u));
+    const st = this.stops;
+    for (let i = 1; i < st.length; i++) if (u <= st[i][0]) {
+      const [u0, a] = st[i - 1], [u1, b] = st[i], k = u1 > u0 ? (u - u0) / (u1 - u0) : 0;
+      return rgbInt([0, 1, 2].map((j) => Math.round(a[j] + (b[j] - a[j]) * k)));
+    }
+    return rgbInt(st[st.length - 1][1]);
+  }
+  text(s, x, y) {
+    const f = this.font, sc = this.scale, m = this.m;
+    for (const c of s) {
+      if (c === " ") { x += Math.floor(f.width / 3) * sc; continue; }
+      const g = f.glyphs.get(c.codePointAt(0)); if (!g) continue;
+      if (x < m.w && x + g.w * sc >= 0)
+        for (let r = 0; r < f.height; r++) for (let col = 0; col < g.w; col++)
+          if (bit(f, g, r, col)) {
+            const px = x + col * sc, py = y + r * sc;
+            for (let j = 0; j < sc; j++) for (let i = 0; i < sc; i++) m.set(px + i, py + j, this.colorAt(px + i));
+          }
+      x += (g.w + 1) * sc;
+    }
+  }
+}
+const iconCache = {};
+function iconRuns(name) {
+  if (!iconCache[name]) {
+    const rows = APP.icons[name], by = {};
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== ".") (by[r[x]] ||= []).push([x, y]); });
+    iconCache[name] = { w: rows[0].length, h: rows.length, px: Object.entries(by).map(([c, pts]) => [rgbInt(hexToRgb(APP.iconPalette[c])), pts]) };
+  }
+  return iconCache[name];
+}
+
+// modes/text.py
+class TextMode {
+  constructor(slot, m) {
+    this.m = m; this.text = slot.text; this.dir = slot.direction; this.speed = slot.speed;
+    this.effect = slot.effect; this.fxSpeed = slot.effect_speed;
+    this.lt = new LedText(slot, m);
+    this.parts = splitIcons(this.text);
+    this.layout();
+    if (this.dir === "static") while (this.lt.scale > 1 && this.w > m.w - 2) { this.lt.setScale(this.lt.scale - 1); this.layout(); }
+    this.paused = false; this.reset();
+  }
+  layout() {
+    const lt = this.lt, sc = lt.scale;
+    const k = this.k = Math.max(1, Math.floor((lt.gh + 2) / APP.iconH));
+    const top = lt.y + lt.box[0] * sc, perChar = this.effect !== "none";
+    const pieces = []; let x = 0;
+    for (const [kind, v] of this.parts) {
+      if (kind === "i") { const ic = iconRuns(v); pieces.push([x, ic.w * k, null, v, top + Math.floor((lt.gh - ic.h * k) / 2)]); x += ic.w * k + sc; }
+      else if (perChar) for (const c of v) { const cw = lt.measure(c); if (c !== " ") pieces.push([x, cw, c, null, 0]); x += cw; }
+      else { const cw = lt.measure(v); pieces.push([x, cw, v, null, 0]); x += cw; }
+    }
+    this.pieces = pieces; this.w = x;
+  }
+  reset() { this.x = this.dir === "rtl" ? this.m.w : this.dir === "ltr" ? -this.w : Math.floor((this.m.w - this.w) / 2); }
+  toggle() { this.paused = !this.paused; }
+  update(dt) {
+    if (this.paused || this.dir === "static") return;
+    const step = this.speed * dt / 1000;
+    if (this.dir === "rtl") { this.x -= step; if (this.x < -this.w) this.x += this.m.w + this.w; }
+    else { this.x += step; if (this.x > this.m.w) this.x -= this.m.w + this.w; }
+  }
+  draw(t) {
+    const x = Math.trunc(this.x), lt = this.lt, m = this.m, n = this.pieces.length;
+    lt.paint(x, this.w, t);
+    this.pieces.forEach(([px, pw, s, icon, iy], i) => {
+      const cx = x + px;
+      if (cx >= m.w || cx + pw < 0) return;
+      const [dy, vis] = this.effect === "none" ? [0, true] : fx(this.effect, i, n, t, this.fxSpeed, lt.scale);
+      if (!vis) return;
+      if (s !== null) { lt.text(s, cx, lt.y + dy); return; }
+      const ic = iconRuns(icon), k = this.k;
+      for (const [c, pts] of ic.px) for (const [ix, iy2] of pts) m.rect(cx + ix * k, iy + dy + iy2 * k, k, k, c);
+    });
+  }
+}
+// modes/fixed.py
+class FixedText {
+  constructor(slot, m) {
+    this.m = m; this.lt = new LedText(slot, m); this.full = this.lt.scale;
+    this.effect = slot.effect; this.fxSpeed = slot.effect_speed;
+    this.dw = Math.max(...[..."0123456789"].map((d) => inkOf(this.lt.fname, d)[1]));
+    this.layouts = {};
+  }
+  ink(c) { return c === " " ? [0, APP.spaceW] : inkOf(this.lt.fname, c); }
+  cell(c) { return (c === "0" ? this.dw : this.ink(c)[1]) + APP.gap; }
+  draw(s, t, hide = -1) {
+    const pat = s.replace(/[0-9]/g, "0");
+    if (!this.layouts[pat]) {
+      const units = [...pat].reduce((a, c) => a + this.cell(c), 0) - APP.gap;
+      let scale = this.full;
+      while (scale > 1 && units * scale > this.m.w) scale--;
+      this.layouts[pat] = [scale, units * scale];
+    }
+    const [scale, total] = this.layouts[pat], lt = this.lt;
+    if (lt.scale !== scale) lt.setScale(scale);
+    let x = Math.floor((this.m.w - total) / 2);
+    lt.paint(x, total, t);
+    const n = s.length;
+    [...s].forEach((c, i) => {
+      const cw = this.cell(pat[i]) * scale;
+      if (c !== " " && i !== hide) {
+        const [dy, vis] = fx(this.effect, i, n, t, this.fxSpeed, scale);
+        if (vis) { const [left, w] = this.ink(c); lt.text(c, x + Math.floor((cw - APP.gap * scale - w * scale) / 2) - left * scale, lt.y + dy); }
+      }
+      x += cw;
+    });
+  }
+}
+class ClockMode {
+  constructor(slot, m) { this.ft = new FixedText(slot, m); this.slot = slot; }
+  update() {} toggle() {}
+  draw(t) { const [s, colon] = clockText(new Date(), this.slot.h24, this.slot.seconds); this.ft.draw(s, t, colon ? -1 : s.indexOf(":")); }
+}
+class CountdownMode {
+  constructor(slot, m) { this.slot = slot; this.m = m; this.ft = new FixedText(slot, m); this.left = (slot.duration || 0) * 1000; this.paused = false; this.end = null; }
+  remaining() {
+    if (this.slot.duration) return Math.floor((this.left + 999) / 1000);
+    const [y, mo, d, h, mi, s] = this.slot.target;
+    const now = new Date(); now.setMilliseconds(0);
+    return Math.max(0, Math.round((new Date(y, mo - 1, d, h, mi, s) - now) / 1000));
+  }
+  endText() {
+    if (!this.end) {
+      const s = { ...this.slot, text: this.slot.end_message };
+      const w = new LedText(s, this.m).measure(s.text);
+      s.direction = w <= this.m.w - 2 ? "static" : "rtl"; s.speed = APP.endSpeed;
+      this.end = new TextMode(s, this.m);
+    }
+    return this.end;
+  }
+  update(dt) { if (this.slot.duration && !this.paused) this.left = Math.max(0, this.left - dt); if (this.end) this.end.update(dt); }
+  toggle() {
+    if (!this.slot.duration) return;
+    if (this.left === 0) { this.left = this.slot.duration * 1000; this.paused = false; this.end = null; return; }
+    this.paused = !this.paused;
+  }
+  draw(t) {
+    const r = this.remaining();
+    if (r > 0) this.ft.draw(span(r), t);
+    else if (Math.floor(t / APP.countdownBlink) % 2 === 0) { if (this.slot.end_message.trim()) this.endText().draw(t); else this.ft.draw("00:00", t); }
+  }
+}
+class CountMode {
+  constructor(slot, m) { this.slot = slot; this.ft = new FixedText(slot, m); this.ms = slot.start * 1000; this.paused = false; }
+  update(dt) { if (this.paused) return; this.ms = this.slot.up ? this.ms + dt : Math.max(0, this.ms - dt); }
+  toggle() { if (!this.slot.up && this.ms === 0) { this.ms = this.slot.start * 1000; this.paused = false; return; } this.paused = !this.paused; }
+  draw(t) {
+    let sec;
+    if (this.slot.up) sec = Math.floor(this.ms / 1000);
+    else { sec = Math.floor((this.ms + 999) / 1000); if (sec === 0 && Math.floor(t / APP.countBlink) % 2) return; }
+    this.ft.draw(span(sec), t);
+  }
+}
+class PixelArtMode {
+  constructor(slot, m) {
+    this.m = m; const rows = slot.rows, gw = rows[0].length, gh = rows.length;
+    const s = Math.max(1, Math.min(Math.floor(m.w / gw), Math.floor(m.h / gh)));
+    this.s = s; this.x0 = Math.floor((m.w - gw * s) / 2); this.y0 = Math.floor((m.h - gh * s) / 2);
+    this.rows = rows; this.pal = Object.fromEntries(Object.entries(slot.palette).map(([k, c]) => [k, rgbInt(c)]));
+  }
+  update() {} toggle() {}
+  draw() { this.rows.forEach((r, y) => [...r].forEach((c, x) => { if (!". ".includes(c)) this.m.rect(this.x0 + x * this.s, this.y0 + y * this.s, this.s, this.s, this.pal[c]); })); }
+}
+function makeMode(slot, m, lang) {
+  if (slot.mode === "feed") return new TextMode({ ...slot, text: feedSample(slot, lang) }, m);
+  return new ({ text: TextMode, clock: ClockMode, countdown: CountdownMode, count: CountMode, pixelart: PixelArtMode }[slot.mode])(slot, m);
+}
+
+// draw_error() of __init__.py: dark red screen, title, message, hint (font sins)
+function wrap(msg, maxW, f) {
+  const lines = []; let line = "";
+  for (const word of msg.split(" ")) {
+    const tryL = line ? line + " " + word : word;
+    if (measure(f, tryL, 1) <= maxW || !line) line = tryL; else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function drawErrorScreen(ctx, title, msg, hint) {
+  const f = FONTS.sins, img = ctx.createImageData(320, 240), d = img.data;
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= 320 || y >= 240) return; const o = (y * 320 + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; };
+  for (let i = 0; i < d.length; i += 4) { d[i] = 40; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255; }
+  const txt = (s, x, y, c) => {
+    for (const ch of s) {
+      if (ch === " ") { x += Math.floor(f.width / 3); continue; }
+      const g = f.glyphs.get(ch.codePointAt(0)); if (!g) continue;
+      for (let r = 0; r < f.height; r++) for (let col = 0; col < g.w; col++) if (bit(f, g, r, col)) put(x + col, y + r, c);
+      x += g.w + 1;
+    }
+  };
+  txt(title, 10, 10, [255, 210, 0]);
+  wrap(msg, 300, f).slice(0, Math.floor(130 / f.height)).forEach((l, i) => txt(l, 10, 34 + i * f.height, [255, 255, 255]));
+  wrap(hint, 300, f).forEach((l, i) => txt(l, 10, 172 + i * f.height, [180, 180, 180]));
+  ctx.putImageData(img, 0, 0);
+}
+
+// ======================================================================
+// Editor texts (the badge texts come from lang/*.json)
+// ======================================================================
+const I18N = {
+  it: {
+    "meta.desc": "Editor visuale di scrolled.json per l'app Scrolled del Tufty 2350.",
+    "btn.openDir": "Apri cartella app…", "btn.openDir.t": "Scegli la cartella apps/scrolled (anche sul badge in Disk Mode): il salvataggio scrive lì scrolled.json",
+    "btn.openFile": "Apri file…", "btn.new": "Nuovo", "btn.new.t": "Ricomincia dall'esempio", "btn.save": "Salva", "btn.download": "Scarica", "btn.png": "Salva PNG",
+    "lang.group": "Lingua dell'editor", "file.h": "File", "file.item": "Impostazioni del file", "file.sub": "lingua, predefiniti, rete",
+    "slots": "Insegne", "slots.empty": "Nessuna insegna", "op.add": "Aggiungi", "op.dup": "Duplica", "op.del": "Elimina", "op.up": "Su", "op.down": "Giù", "op.addMode": "Tipo della nuova insegna",
+    "nav.hint": "Sul badge A e C cambiano insegna, B mette in pausa, B tenuto apre il menu.",
+    "screen": "Anteprima dello schermo del badge", "k.a": "Insegna precedente", "k.b": "Pausa / via", "k.c": "Insegna successiva",
+    "opt.zoom": "Zoom", "pv.note": "Anteprima animata con i font veri del firmware. Le insegne feed mostrano dati d'esempio: il badge li scarica da internet.",
+    "pv.urlSample": "TESTO DAL WEB",
+    "source.none": "nessun file", "source.dirty": "modificato",
+    "src.start": "esempio (non ancora salvato)", "src.file": "file {name} (si salva scaricando)", "src.dirDirect": "cartella {name}{ex}", "src.readExample": " — letto l'esempio, si salverà scrolled.json", "src.dirDownload": "cartella {name} (si salva scaricando)",
+    "toast.opened": "Aperto {file}: {n} insegne", "toast.noApp": "Questa cartella non sembra l'app Scrolled (manca config.py / scrolled.example.json).", "toast.dirFail": "Cartella non aperta: {msg}",
+    "toast.saved": "Salvato scrolled.json", "toast.saveFail": "Salvataggio non riuscito ({msg}): scarico il file", "toast.dl": "Scaricato scrolled.json: copialo in apps/scrolled sul badge", "toast.png": "Immagine salvata",
+    "confirm.discard": "Ci sono modifiche non salvate. Continuare?", "confirm.errors": "Il file ha un errore: il badge mostrerà la schermata d'errore. Salvare lo stesso?", "err.denied": "permesso negato",
+    "mode.text": "Testo", "mode.clock": "Orologio", "mode.countdown": "Countdown", "mode.count": "Contatore", "mode.pixelart": "Pixel art", "mode.feed": "Feed (internet)",
+    "f.mode": "Tipo", "f.text": "Testo", "f.text.note": "Le icone si scrivono tra parentesi quadre, es. [heart]. Clic su un'icona per inserirla.",
+    "f.direction": "Direzione", "dir.rtl": "← da destra", "dir.ltr": "da sinistra →", "dir.static": "ferma", "f.speed": "Velocità", "f.speed.note": "LED al secondo (1–200). Sul badge SU/GIÙ la cambiano.",
+    "sec.content": "Contenuto", "sec.style": "Testo e colori", "sec.led": "LED", "sec.extra": "Impostazioni non riconosciute",
+    "f.font": "Font", "f.size": "Dimensione", "size.auto": "automatica", "f.fill": "Riempimento", "f.fill.note": "Con dimensione automatica: quota dell'altezza occupata dalle lettere (0.2–1).",
+    "f.colors": "Colori", "f.colors.note": "Uno solo, oppure fino a {n} per un gradiente.", "f.moving": "Colori in movimento", "f.effect": "Effetto", "f.effectSpeed": "Velocità effetto",
+    "fx.none": "nessuno", "fx.blink": "lampeggio", "fx.wave": "onda", "fx.bounce": "salto", "fx.shake": "tremolio", "fx.typewriter": "macchina da scrivere",
+    "f.shape": "Forma", "shape.round": "tondi", "shape.square": "quadrati", "f.pitch": "Passo", "f.pitch.note": "Pixel dello schermo per LED: più piccolo = più LED.", "f.off": "LED spenti",
+    "inherit": "predefinito ({v})", "inherit.chk": "usa il predefinito", "yes": "sì", "no": "no",
+    "f.h24": "24 ore", "f.seconds": "Secondi", "f.cdKind": "Conta fino a", "cd.duration": "una durata", "cd.target": "una data e ora", "f.duration": "Durata", "f.duration.note": "MM:SS oppure HH:MM:SS. B mette in pausa; alla fine B riparte.",
+    "f.target": "Data e ora", "f.target.note": "Serve l'ora giusta sul badge: con il WiFi la prende da internet.", "f.endMessage": "Messaggio finale", "f.endMessage.note": "Lampeggia alla fine. Vuoto = 00:00 che lampeggia.",
+    "f.start": "Parte da", "f.start.note": "Secondi (0–359999).", "f.up": "Conta in su",
+    "pa.size": "Griglia", "pa.w": "larghezza", "pa.h": "altezza", "pa.erase": "gomma", "pa.add": "+ colore", "pa.rows": "Righe (testo)", "pa.note": "Clic o trascina sulla griglia per disegnare con il colore scelto.",
+    "f.source": "Sorgente", "src.url": "indirizzo web", "src.weather": "meteo", "src.exchange": "cambio valute", "f.url": "Indirizzo", "f.url.note": "Testo semplice, oppure JSON con il campo qui sotto. Per creare il tuo: https://github.com/carlopug/tufty2350-apps/blob/main/docs/scrolled-feed.it.md",
+    "f.field": "Campo JSON", "f.field.note": "Percorso a punti, es. data.items.0.title. Vuoto = tutta la risposta come testo.",
+    "f.lat": "Latitudine", "f.lon": "Longitudine", "f.name": "Nome", "f.from": "Da", "f.to": "A", "f.template": "Modello",
+    "f.template.url": "{} = il testo scaricato.", "f.template.weather": "{name} nome, {icon} icona del cielo, {temp} gradi, {sky} cielo a parole.", "f.template.exchange": "{from} {to} valute, {rate} cambio.",
+    "f.every": "Ogni", "f.every.note": "Secondi tra due letture (30–86400).", "f.placeholder": "Testo d'attesa", "f.placeholder.note": "Si vede finché non arriva il primo dato.",
+    "g.language": "Lingua del badge", "g.start": "Insegna iniziale", "g.start.note": "Quella mostrata al primo avvio (poi il badge ricorda l'ultima).",
+    "sec.general": "Generale", "sec.defaults": "Predefiniti", "sec.network": "Rete e ora", "sec.remote": "Insegne da un indirizzo web",
+    "n.use": "Sezione network nel file", "n.ntp": "Ora da internet", "ntp.auto": "solo se l'ora non è impostata", "ntp.true": "sempre", "ntp.false": "mai",
+    "n.offset": "Fuso orario (ore da UTC)", "n.dst": "Ora legale", "dst.none": "nessuna", "dst.eu": "europea", "n.note": "Il WiFi usa le reti salvate con l'app WiFi Config.",
+    "r.use": "Scarica le insegne dal web", "r.url": "Indirizzo", "r.every": "Ogni (minuti)", "r.note": "Un file con lo stesso formato (basta \"slots\"). Se valido sostituisce le insegne del badge; rete e remote restano quelli di questo file.",
+    "st.ok": "Pronta", "st.err": "Il badge mostrerebbe l'errore:", "st.fileErr": "Errore nel file (schermata d'errore sul badge):",
+    "w.glyph": "Insegna {n}: il font {font} non ha {chars}", "w.icon": "Insegna {n}: {name} non è un'icona (resta testo)", "w.font": "Insegna {n}: font {font} inesistente, il badge usa {fb}",
+    "facts": "{n} insegne · lingua {lang} · matrice {w}×{h} LED", "facts.err": "Il file ha un errore",
+    "raw.h": "Il file non si può modificare con il modulo", "raw.go": "Vai alla riga", "raw.apply": "Usa il testo",
+    "extra.rm": "Rimuovi",
+    "foot.1": "Scrolled Editor — editor di <code>scrolled.json</code> per l'app Scrolled del Tufty 2350. Funziona offline; con Chrome o Edge salva direttamente nella cartella dell'app.",
+    "foot.2": "Font del firmware Pimoroni tufty2350 (MIT). Icone disegnate per Scrolled.",
+  },
+  en: {
+    "meta.desc": "Visual editor for scrolled.json of the Tufty 2350 Scrolled app.",
+    "btn.openDir": "Open app folder…", "btn.openDir.t": "Choose the apps/scrolled folder (also on the badge in Disk Mode): saving writes scrolled.json there",
+    "btn.openFile": "Open file…", "btn.new": "New", "btn.new.t": "Start again from the example", "btn.save": "Save", "btn.download": "Download", "btn.png": "Save PNG",
+    "lang.group": "Editor language", "file.h": "File", "file.item": "File settings", "file.sub": "language, defaults, network",
+    "slots": "Signs", "slots.empty": "No signs", "op.add": "Add", "op.dup": "Duplicate", "op.del": "Delete", "op.up": "Up", "op.down": "Down", "op.addMode": "Type of the new sign",
+    "nav.hint": "On the badge A and C change sign, B pauses, holding B opens the menu.",
+    "screen": "Preview of the badge screen", "k.a": "Previous sign", "k.b": "Pause / play", "k.c": "Next sign",
+    "opt.zoom": "Zoom", "pv.note": "Animated preview with the real firmware fonts. Feed signs show sample data: the badge downloads it from the internet.",
+    "pv.urlSample": "TEXT FROM THE WEB",
+    "source.none": "no file", "source.dirty": "modified",
+    "src.start": "example (not saved yet)", "src.file": "file {name} (saved by downloading)", "src.dirDirect": "folder {name}{ex}", "src.readExample": " — read the example, will save scrolled.json", "src.dirDownload": "folder {name} (saved by downloading)",
+    "toast.opened": "Opened {file}: {n} signs", "toast.noApp": "This folder does not look like the Scrolled app (no config.py / scrolled.example.json).", "toast.dirFail": "Folder not opened: {msg}",
+    "toast.saved": "Saved scrolled.json", "toast.saveFail": "Saving failed ({msg}): downloading the file", "toast.dl": "Downloaded scrolled.json: copy it to apps/scrolled on the badge", "toast.png": "Image saved",
+    "confirm.discard": "There are unsaved changes. Continue?", "confirm.errors": "The file has an error: the badge will show the error screen. Save anyway?", "err.denied": "permission denied",
+    "mode.text": "Text", "mode.clock": "Clock", "mode.countdown": "Countdown", "mode.count": "Counter", "mode.pixelart": "Pixel art", "mode.feed": "Feed (internet)",
+    "f.mode": "Type", "f.text": "Text", "f.text.note": "Icons go in square brackets, e.g. [heart]. Click an icon to insert it.",
+    "f.direction": "Direction", "dir.rtl": "← from the right", "dir.ltr": "from the left →", "dir.static": "still", "f.speed": "Speed", "f.speed.note": "LEDs per second (1–200). UP/DOWN change it on the badge.",
+    "sec.content": "Content", "sec.style": "Text and colours", "sec.led": "LEDs", "sec.extra": "Unknown settings",
+    "f.font": "Font", "f.size": "Size", "size.auto": "automatic", "f.fill": "Fill", "f.fill.note": "With automatic size: share of the height taken by the letters (0.2–1).",
+    "f.colors": "Colours", "f.colors.note": "One, or up to {n} for a gradient.", "f.moving": "Moving colours", "f.effect": "Effect", "f.effectSpeed": "Effect speed",
+    "fx.none": "none", "fx.blink": "blink", "fx.wave": "wave", "fx.bounce": "bounce", "fx.shake": "shake", "fx.typewriter": "typewriter",
+    "f.shape": "Shape", "shape.round": "round", "shape.square": "square", "f.pitch": "Pitch", "f.pitch.note": "Screen pixels per LED: smaller = more LEDs.", "f.off": "Unlit LEDs",
+    "inherit": "default ({v})", "inherit.chk": "use the default", "yes": "yes", "no": "no",
+    "f.h24": "24 hours", "f.seconds": "Seconds", "f.cdKind": "Count to", "cd.duration": "a duration", "cd.target": "a date and time", "f.duration": "Duration", "f.duration.note": "MM:SS or HH:MM:SS. B pauses; at the end B restarts.",
+    "f.target": "Date and time", "f.target.note": "Needs the right time on the badge: with WiFi it gets it from the internet.", "f.endMessage": "End message", "f.endMessage.note": "Blinks at the end. Empty = blinking 00:00.",
+    "f.start": "Starts from", "f.start.note": "Seconds (0–359999).", "f.up": "Count up",
+    "pa.size": "Grid", "pa.w": "width", "pa.h": "height", "pa.erase": "eraser", "pa.add": "+ colour", "pa.rows": "Rows (text)", "pa.note": "Click or drag on the grid to draw with the chosen colour.",
+    "f.source": "Source", "src.url": "web address", "src.weather": "weather", "src.exchange": "exchange rate", "f.url": "Address", "f.url.note": "Plain text, or JSON with the field below. To make your own: https://github.com/carlopug/tufty2350-apps/blob/main/docs/scrolled-feed.md",
+    "f.field": "JSON field", "f.field.note": "Dotted path, e.g. data.items.0.title. Empty = the whole answer as text.",
+    "f.lat": "Latitude", "f.lon": "Longitude", "f.name": "Name", "f.from": "From", "f.to": "To", "f.template": "Template",
+    "f.template.url": "{} = the downloaded text.", "f.template.weather": "{name} name, {icon} sky icon, {temp} degrees, {sky} sky in words.", "f.template.exchange": "{from} {to} currencies, {rate} rate.",
+    "f.every": "Every", "f.every.note": "Seconds between two reads (30–86400).", "f.placeholder": "Waiting text", "f.placeholder.note": "Shown until the first data arrives.",
+    "g.language": "Badge language", "g.start": "First sign", "g.start.note": "Shown at the first start (then the badge remembers the last one).",
+    "sec.general": "General", "sec.defaults": "Defaults", "sec.network": "Network and time", "sec.remote": "Signs from a web address",
+    "n.use": "network section in the file", "n.ntp": "Time from the internet", "ntp.auto": "only if the time is not set", "ntp.true": "always", "ntp.false": "never",
+    "n.offset": "Time zone (hours from UTC)", "n.dst": "Daylight saving", "dst.none": "none", "dst.eu": "European", "n.note": "WiFi uses the networks saved with the WiFi Config app.",
+    "r.use": "Download the signs from the web", "r.url": "Address", "r.every": "Every (minutes)", "r.note": "A file in the same format (\"slots\" is enough). If valid it replaces the signs on the badge; network and remote stay those of this file.",
+    "st.ok": "Ready", "st.err": "The badge would show the error:", "st.fileErr": "Error in the file (error screen on the badge):",
+    "w.glyph": "Sign {n}: font {font} has no {chars}", "w.icon": "Sign {n}: {name} is not an icon (stays text)", "w.font": "Sign {n}: font {font} does not exist, the badge uses {fb}",
+    "facts": "{n} signs · language {lang} · matrix {w}×{h} LEDs", "facts.err": "The file has an error",
+    "raw.h": "The file cannot be edited with the form", "raw.go": "Go to line", "raw.apply": "Use the text",
+    "extra.rm": "Remove",
+    "foot.1": "Scrolled Editor — editor of <code>scrolled.json</code> for the Tufty 2350 Scrolled app. Works offline; with Chrome or Edge it saves straight into the app folder.",
+    "foot.2": "Firmware fonts from Pimoroni tufty2350 (MIT). Icons drawn for Scrolled.",
+  },
+};
+let LANG = (() => { try { const v = localStorage.getItem("se-lang"); if (v && I18N[v]) return v; } catch {} return (navigator.language || "").toLowerCase().startsWith("it") ? "it" : "en"; })();
+function t(key, vars) {
+  let s = I18N[LANG][key] ?? I18N.en[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return s;
+}
+
+// ======================================================================
+// Document: the JSON object itself (key order kept, unknown keys kept)
+// ======================================================================
+function unwrap(v) {
+  if (v instanceof PyFloat) return v.v;
+  if (Array.isArray(v)) return v.map(unwrap);
+  if (isDict(v)) { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = unwrap(x); return o; }
+  return v;
+}
+function jnum(v) { return Number.isFinite(v) ? JSON.stringify(v) : Number.isNaN(v) ? "NaN" : v > 0 ? "Infinity" : "-Infinity"; }
+function inline(v) {
+  if (typeof v === "number") return jnum(v);
+  if (Array.isArray(v)) return "[" + v.map(inline).join(", ") + "]";
+  if (isDict(v)) return "{" + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + inline(x)).join(", ") + "}";
+  return JSON.stringify(v);
+}
+const TOP_ORDER = ["language", "start", "network", "remote", "defaults", "slots"];
+function slotText(s) {
+  if (s && isDict(s) && Array.isArray(s.rows) && s.rows.length > 1 && s.rows.every(isStr)) {
+    const parts = Object.entries(s).map(([k, v]) => k === "rows"
+      ? JSON.stringify(k) + ": [\n" + v.map((r) => "       " + JSON.stringify(r)).join(",\n") + "\n     ]"
+      : JSON.stringify(k) + ": " + inline(v));
+    return "{" + parts.join(",\n     ") + "}";
+  }
+  return inline(s);
+}
+function docToText(doc) {
+  const keys = TOP_ORDER.filter((k) => k in doc).concat(Object.keys(doc).filter((k) => !TOP_ORDER.includes(k)));
+  const lines = keys.map((k) => {
+    const v = doc[k], q = "  " + JSON.stringify(k) + ": ";
+    if (k === "slots" && Array.isArray(v)) return q + (v.length ? "[\n" + v.map((s) => "    " + slotText(s)).join(",\n") + "\n  ]" : "[]");
+    if (k === "defaults" && isDict(v) && Object.keys(v).length > 1)
+      return q + "{\n" + Object.entries(v).map(([a, b]) => "    " + JSON.stringify(a) + ": " + inline(b)).join(",\n") + "\n  }";
+    return q + inline(v);
+  });
+  return "{\n" + lines.join(",\n") + "\n}\n";
+}
+// the form needs: an object, with a list of objects in "slots"
+const formable = (raw) => isDict(raw) && Array.isArray(raw.slots) && raw.slots.every(isDict) && (!("defaults" in raw) || isDict(raw.defaults));
+
+const NEW_SLOT = {
+  text: () => ({ mode: "text", text: "HELLO [smile]" }),
+  clock: () => ({ mode: "clock", h24: true, seconds: false }),
+  countdown: () => ({ mode: "countdown", duration: "05:00", end_message: APP.endMessage }),
+  count: () => ({ mode: "count", start: 0, up: true }),
+  pixelart: () => ({ mode: "pixelart", rows: ["..YYYY..", ".YYYYYY.", "YY.YY.YY", "YYYYYYYY", "YY.YY.YY", "YYY..YYY", ".YYYYYY.", "..YYYY.."], palette: { Y: "#ffd400" } }),
+  feed: () => ({ mode: "feed", source: "url", url: "https://api.github.com/zen" }),
+};
+const STYLE_KEYS = Object.keys(APP.defaultStyle);
+function changeMode(s, mode) {
+  const n = NEW_SLOT[mode]();
+  const keep = ["led"].concat(APP.styleModes.includes(mode) ? STYLE_KEYS : []);
+  if (["text", "feed"].includes(mode)) keep.push("direction", "speed");
+  if (mode === "text" && s.mode === "feed" && isStr(s.text) && s.text.trim()) n.text = s.text;
+  for (const k of keep) if (k in s) n[k] = s[k];
+  return n;
+}
+
+// ======================================================================
+// State
+// ======================================================================
+const state = {
+  doc: null, rawText: null, dirty: false, dirHandle: null, sourceLabel: "",
+  sel: 0,          // -1 = file settings, otherwise the sign
+  pa: { ch: null },
+};
+let view = null;   // {text, res: parseConfig(), per: checkSlots(), raw}
+const $ = (id) => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+
+function toast(msg, ms = 3200) {
+  const e = $("toast"); e.textContent = msg; e.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => e.classList.remove("show"), ms);
+}
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "dataset") Object.assign(e.dataset, v);
+    else if (k.startsWith("aria-") || k === "role" || k === "for") e.setAttribute(k, v);
+    else e[k] = v;
+  }
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  return e;
+}
+function markDirty(v = true) { state.dirty = v; updateSource(); }
+function updateSource() {
+  const s = $("source");
+  s.textContent = (typeof state.sourceLabel === "function" ? state.sourceLabel() : state.sourceLabel) || t("source.none");
+  if (state.dirty) s.append(el("span", { className: "dirty", textContent: t("source.dirty") }));
+  document.title = (state.dirty ? "• " : "") + "Scrolled Editor";
+}
+
+function analyze() {
+  const text = currentText();
+  if (text === null) { view = null; return; }
+  const res = parseConfig(text);
+  let raw = null, per = [];
+  try { raw = pyJsonLoads(text); } catch {}
+  if (raw && isDict(raw)) per = checkSlots(raw, res.lang);
+  view = { text, res, per, raw };
+}
+function currentText() { return state.doc ? docToText(state.doc) : state.rawText; }
+
+function setDocument(text, sourceLabel, { dirHandle = null, dirty = false } = {}) {
+  let raw = null;
+  if (!strictJsonError(text)) try { raw = pyJsonLoads(text); } catch {}
+  if (raw !== null && formable(raw)) { state.doc = unwrap(raw); state.rawText = null; }
+  else { state.doc = null; state.rawText = text; }
+  state.dirHandle = dirHandle; state.sourceLabel = sourceLabel; state.dirty = dirty;
+  const n = state.doc ? state.doc.slots.length : 0;
+  state.sel = state.doc && n ? Math.min(Math.max(0, (Number.isInteger(state.doc.start) ? state.doc.start : 1) - 1), n - 1) : -1;
+  resetPreview();
+  renderAll();
+}
+
+// ======================================================================
+// Files (same scheme as the Multi Badge Editor)
+// ======================================================================
+const APP_SUBDIRS = ["", "scrolled", "apps/scrolled", "system/apps/scrolled"];
+const APP_MARKERS = ["config.py", "config.mpy", "scrolled.example.json"];
+function confirmDiscard() { return !state.dirty || confirm(t("confirm.discard")); }
+function openedToast(file) { if (state.doc) toast(t("toast.opened", { file, n: state.doc.slots.length })); }
+async function openDirFSA() {
+  let root;
+  try { root = await window.showDirectoryPicker({ id: "scrolled", mode: "readwrite" }); }
+  catch (e) { if (e.name !== "AbortError") toast(t("toast.dirFail", { msg: e.message })); return; }
+  const getDir = async (base, rel) => { let d = base; for (const part of rel.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part); return d; };
+  const getFile = async (dir, name) => { try { return await (await dir.getFileHandle(name)).getFile(); } catch { return null; } };
+  for (const sub of APP_SUBDIRS) {
+    let dir;
+    try { dir = await getDir(root, sub); } catch { continue; }
+    let isApp = false;
+    for (const m of APP_MARKERS) if (await getFile(dir, m)) { isApp = true; break; }
+    if (!isApp) continue;
+    const file = await getFile(dir, "scrolled.json");
+    const ex = file ? null : await getFile(dir, "scrolled.example.json");
+    const text = file ? await file.text() : ex ? await ex.text() : EXAMPLE_TEXT;
+    const label = () => t("src.dirDirect", { name: dir.name, ex: file ? "" : t("src.readExample") });
+    setDocument(text, label, { dirHandle: dir, dirty: !file });
+    openedToast(file ? "scrolled.json" : "scrolled.example.json");
+    return;
+  }
+  toast(t("toast.noApp"), 6000);
+}
+async function openDirInput(files) {
+  const rel = new Map();
+  for (const f of files) rel.set((f.webkitRelativePath || f.name).replace(/\\/g, "/").split("/").slice(1).join("/"), f);
+  const top = (files[0].webkitRelativePath || "").split("/")[0];
+  for (const sub of APP_SUBDIRS) {
+    const prefix = sub ? sub + "/" : "";
+    if (!APP_MARKERS.some((m) => rel.has(prefix + m))) continue;
+    const file = rel.get(prefix + "scrolled.json"), ex = rel.get(prefix + "scrolled.example.json");
+    const text = file ? await file.text() : ex ? await ex.text() : EXAMPLE_TEXT;
+    setDocument(text, () => t("src.dirDownload", { name: top + (sub ? "/" + sub : "") }), { dirty: !file });
+    openedToast(file ? "scrolled.json" : "scrolled.example.json");
+    return;
+  }
+  toast(t("toast.noApp"), 6000);
+}
+async function openJsonFile(file) { setDocument(await file.text(), () => t("src.file", { name: file.name })); openedToast(file.name); }
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function save() {
+  const text = currentText();
+  if (text === null) return;
+  if (view && view.res.err && !confirm(t("confirm.errors"))) return;
+  if (state.dirHandle) {
+    try {
+      if ((await state.dirHandle.requestPermission?.({ mode: "readwrite" })) === "denied") throw new Error(t("err.denied"));
+      const w = await (await state.dirHandle.getFileHandle("scrolled.json", { create: true })).createWritable();
+      await w.write(new Blob([text], { type: "application/json" })); await w.close();
+      const name = state.dirHandle.name;
+      state.sourceLabel = () => t("src.dirDirect", { name, ex: "" });
+      markDirty(false); toast(t("toast.saved"));
+    } catch (e) { toast(t("toast.saveFail", { msg: e.message }), 6000); downloadFile(text); }
+    return;
+  }
+  downloadFile(text);
+}
+function downloadFile(text = currentText()) {
+  if (text === null) return;
+  download(new Blob([text], { type: "application/json" }), "scrolled.json");
+  markDirty(false); toast(t("toast.dl"), 6000);
+}
+
+// ======================================================================
+// UI: list
+// ======================================================================
+function slotSummary(s) {
+  const m = isStr(s.mode) ? s.mode : "?";
+  if (m === "text") return isStr(s.text) ? s.text : "";
+  if (m === "countdown") return isStr(s.duration) ? s.duration : isStr(s.target) ? s.target : "";
+  if (m === "clock") return s.seconds === false ? "HH:MM" : "HH:MM:SS";
+  if (m === "count") return (s.up === false ? "↓ " : "↑ ") + (s.start ?? 0);
+  if (m === "pixelart") return Array.isArray(s.rows) ? `${Math.max(0, ...s.rows.map((r) => (isStr(r) ? r.length : 0)))}×${s.rows.length}` : "";
+  if (m === "feed") return s.source === "weather" ? (s.name || `${s.lat}, ${s.lon}`) : s.source === "exchange" ? `${s.from}/${s.to}` : (s.url || "");
+  return "";
+}
+function renderLists() {
+  const fl = $("flist"), sl = $("slist");
+  fl.replaceChildren(); sl.replaceChildren();
+  if (!state.doc) return;
+  const fileErr = view && view.res.err && !view.per.some((p) => p.err);
+  const fb = el("button", { "aria-current": String(state.sel === -1), onclick: () => select(-1) },
+    el("span", { className: "dot" + (fileErr ? " err" : "") }), el("span", { className: "nm", textContent: t("file.item") }), el("span", { className: "sub", textContent: t("file.sub") }));
+  fl.append(el("li", {}, fb));
+  state.doc.slots.forEach((s, i) => {
+    const p = view && view.per[i];
+    const warn = slotWarnings(i).length;
+    const b = el("button", { "aria-current": String(state.sel === i), onclick: () => select(i) },
+      el("span", { className: "dot" + (p && p.err ? " err" : warn ? " warn" : "") }),
+      el("span", { className: "nm" }, el("span", { className: "tag", textContent: i + 1 }), t("mode." + s.mode) || String(s.mode)),
+      el("span", { className: "sub", textContent: slotSummary(s) }));
+    sl.append(el("li", {}, b));
+  });
+}
+function select(i) { state.sel = i; resetPreview(); renderLists(); renderForm(); renderSide(); }
+function slotOp(op) {
+  if (!state.doc) return;
+  const L = state.doc.slots, i = state.sel;
+  if (op === "add") { L.splice(i + 1, 0, NEW_SLOT[$("addMode").value]()); state.sel = i + 1; }
+  else if (i < 0) return;
+  else if (op === "dup") { L.splice(i + 1, 0, JSON.parse(JSON.stringify(L[i]))); state.sel = i + 1; }
+  else if (op === "del") { L.splice(i, 1); state.sel = Math.min(i, L.length - 1); }
+  else if (op === "up" && i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; state.sel = i - 1; }
+  else if (op === "down" && i < L.length - 1) { [L[i + 1], L[i]] = [L[i], L[i + 1]]; state.sel = i + 1; }
+  resetPreview();
+  changed({ structure: true });
+}
+
+// ======================================================================
+// UI: form
+// ======================================================================
+let uid = 0;
+const nextId = () => "f" + ++uid;
+function row(labelText, keyHint, control, id) {
+  return el("div", { className: "row" },
+    el("label", { for: id || "" }, labelText, keyHint ? el("span", { className: "key", textContent: keyHint }) : null),
+    el("div", { className: "ctl" }, control));
+}
+const note = (txt, cls = "") => el("p", { className: "note " + cls, textContent: txt });
+// set/unset a key and refresh. structure = rebuild the form too
+function setKey(obj, key, value, structure = false) {
+  if (value === undefined) delete obj[key]; else obj[key] = value;
+  changed({ structure });
+}
+function textField(obj, key, { mono = false, placeholder = "", allowUnset = false, multiline = false } = {}) {
+  const id = nextId();
+  const inp = el(multiline ? "textarea" : "input", { id, value: isStr(obj[key]) ? obj[key] : obj[key] === undefined ? "" : JSON.stringify(obj[key]), placeholder, className: mono ? "mono" : "" });
+  if (!multiline) inp.type = "text";
+  inp.oninput = () => setKey(obj, key, allowUnset && inp.value === "" ? undefined : inp.value);
+  return inp;
+}
+function numField(obj, key, { step = "any", placeholder = "", min, max } = {}) {
+  const id = nextId();
+  const inp = el("input", { id, type: "number", step, value: typeof obj[key] === "number" ? obj[key] : "", placeholder });
+  if (min !== undefined) inp.min = min;
+  if (max !== undefined) inp.max = max;
+  inp.oninput = () => { const v = inp.value.trim(); setKey(obj, key, v === "" ? undefined : Number(v)); };
+  return inp;
+}
+// select with an optional "default (x)" entry = key absent
+function choiceField(obj, key, choices, label, { inherit = null, structure = false } = {}) {
+  const id = nextId();
+  const s = el("select", { id });
+  if (inherit !== null) s.append(el("option", { value: "\u0000", textContent: t("inherit", { v: inherit }) }));
+  const cur = key in obj ? obj[key] : "\u0000";
+  let found = inherit !== null && cur === "\u0000";
+  for (const c of choices) { const o = el("option", { value: JSON.stringify(c), textContent: label(c) }); if (JSON.stringify(cur) === o.value) { o.selected = true; found = true; } s.append(o); }
+  if (!found) s.prepend(el("option", { value: JSON.stringify(cur), textContent: String(cur), selected: true }));
+  if (cur === "\u0000") s.value = "\u0000";
+  s.onchange = () => setKey(obj, key, s.value === "\u0000" ? undefined : JSON.parse(s.value), structure);
+  return s;
+}
+function seg(obj, key, choices, label, { dflt, structure = true, onpick } = {}) {
+  const cur = key in obj ? obj[key] : dflt;
+  return el("div", { className: "seg", role: "group" }, choices.map((c) => el("button", {
+    type: "button", textContent: label(c), "aria-pressed": String(cur === c),
+    onclick: () => (onpick ? onpick(c) : setKey(obj, key, c, structure)) })));
+}
+const yesNo = (v) => t(v ? "yes" : "no");
+function colorsField(obj, key, inheritColors) {
+  const box = el("div", { className: "colors" });
+  const has = Array.isArray(obj[key]);
+  const chk = el("input", { type: "checkbox", checked: !has });
+  chk.onchange = () => setKey(obj, key, chk.checked ? undefined : inheritColors.slice(), true);
+  box.append(el("label", { className: "chk" }, chk, t("inherit.chk")));
+  const list = has ? obj[key] : inheritColors;
+  list.forEach((c, i) => {
+    const inp = el("input", { type: "color", value: isStr(c) && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : "#ffffff", disabled: !has });
+    inp.oninput = () => { obj[key][i] = inp.value; changed(); };
+    const x = el("button", { type: "button", className: "x", textContent: "✕", disabled: !has || list.length < 2, "aria-label": t("op.del") });
+    x.onclick = () => { obj[key].splice(i, 1); changed({ structure: true }); };
+    box.append(el("span", { className: "sw" }, inp, x));
+  });
+  if (has && list.length < APP.maxColors) box.append(el("button", { type: "button", className: "btn small", textContent: "+", onclick: () => { obj[key].push(obj[key][obj[key].length - 1] || "#ffffff"); changed({ structure: true }); } }));
+  return box;
+}
+function iconChips(onPick) {
+  const box = el("div", { className: "chips" });
+  for (const name of Object.keys(APP.icons).sort()) {
+    const ic = iconRuns(name), k = 2, c = el("canvas", { width: 11 * k, height: 9 * k });
+    const g = c.getContext("2d");
+    for (const [col, pts] of ic.px) { g.fillStyle = "#" + col.toString(16).padStart(6, "0"); for (const [x, y] of pts) g.fillRect((x + Math.floor((11 - ic.w) / 2)) * k, (y + Math.floor((9 - ic.h) / 2)) * k, k, k); }
+    box.append(el("button", { type: "button", className: "ichip", title: "[" + name + "]", onclick: () => onPick("[" + name + "]") }, c));
+  }
+  return box;
+}
+function insertAt(inp, s) {
+  const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? a;
+  inp.value = inp.value.slice(0, a) + s + inp.value.slice(b);
+  inp.setSelectionRange(a + s.length, a + s.length); inp.focus();
+  inp.dispatchEvent(new Event("input"));
+}
+const fmtDefault = (v) => (Array.isArray(v) ? v.join(" ") : typeof v === "boolean" ? yesNo(v) : String(v));
+function defaultsObj() { return state.doc && isDict(state.doc.defaults) ? state.doc.defaults : {}; }
+function effLed(k) { const d = defaultsObj(); return isDict(d.led) && k in d.led ? d.led[k] : APP.defaultLed[k]; }
+function effStyle(k) { const d = defaultsObj(); return k in d ? d[k] : APP.defaultStyle[k]; }
+
+function styleFieldsets(obj, isDefaults) {
+  const inh = (k) => (isDefaults ? APP.defaultStyle[k] : effStyle(k));
+  const inhLabel = (k, f = fmtDefault) => f(inh(k));
+  const fs = el("fieldset", {}, el("legend", { textContent: t("sec.style") }));
+  fs.append(row(t("f.font"), "font", choiceField(obj, "font", FONT_NAMES, (n) => n, { inherit: inhLabel("font") })));
+  const sizeChoices = ["auto"].concat(Array.from({ length: 20 }, (_, i) => i + 1));
+  fs.append(row(t("f.size"), "size", choiceField(obj, "size", sizeChoices, (v) => (v === "auto" ? t("size.auto") : "×" + v), { inherit: inhLabel("size", (v) => (v === "auto" ? t("size.auto") : "×" + v)) })));
+  fs.append(row(t("f.fill"), "fill", [numField(obj, "fill", { step: "0.05", min: 0.2, max: 1, placeholder: String(inh("fill")) }), note(t("f.fill.note"))]));
+  fs.append(row(t("f.colors"), "colors", [colorsField(obj, "colors", (Array.isArray(inh("colors")) ? inh("colors") : APP.defaultStyle.colors).slice()), note(t("f.colors.note", { n: APP.maxColors }))]));
+  fs.append(row(t("f.moving"), "moving_gradient", choiceField(obj, "moving_gradient", [true, false], yesNo, { inherit: inhLabel("moving_gradient") })));
+  fs.append(row(t("f.effect"), "effect", choiceField(obj, "effect", APP.effects, (e) => t("fx." + e), { inherit: inhLabel("effect", (e) => t("fx." + e)) })));
+  fs.append(row(t("f.effectSpeed"), "effect_speed", numField(obj, "effect_speed", { step: "0.25", min: 0.25, max: 4, placeholder: String(inh("effect_speed")) })));
+  return fs;
+}
+// a sub-object ("led", "defaults") that appears in the file only when it has something
+function lazyObj(parent, key) {
+  const o = isDict(parent[key]) ? parent[key] : {};
+  return new Proxy(o, {
+    set(_, k, v) { if (!isDict(parent[key])) parent[key] = o; o[k] = v; return true; },
+    deleteProperty(_, k) { delete o[k]; if (parent[key] === o && !Object.keys(o).length) delete parent[key]; return true; },
+  });
+}
+function ledFieldset(obj, isDefaults) {
+  const led = isDict(obj.led) ? obj.led : {};
+  const proxy = lazyObj(obj, "led");
+  const inh = (k) => (isDefaults ? APP.defaultLed[k] : effLed(k));
+  const fs = el("fieldset", {}, el("legend", { textContent: t("sec.led") }));
+  fs.append(row(t("f.shape"), "led > shape", choiceField(proxy, "shape", APP.shapes, (s) => t("shape." + s), { inherit: t("shape." + inh("shape")) })));
+  fs.append(row(t("f.pitch"), "led > pitch", [choiceField(proxy, "pitch", [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], (p) => `${p} px (${Math.ceil(320 / p)}×${Math.ceil(240 / p)})`, { inherit: inh("pitch") + " px" }), note(t("f.pitch.note"))]));
+  const has = "off_color" in led;
+  const chk = el("input", { type: "checkbox", checked: !has });
+  const col = el("input", { type: "color", value: isStr(led.off_color) && /^#[0-9a-f]{6}$/i.test(led.off_color) ? led.off_color : String(inh("off_color")).length === 7 ? inh("off_color") : "#141414", disabled: !has });
+  chk.onchange = () => setKey(proxy, "off_color", chk.checked ? undefined : col.value, true);
+  col.oninput = () => setKey(proxy, "off_color", col.value);
+  fs.append(row(t("f.off"), "led > off_color", el("div", { className: "colors" }, el("label", { className: "chk" }, chk, t("inherit.chk")), el("span", { className: "sw" }, col))));
+  return fs;
+}
+function extraFieldset(obj, allowed) {
+  const extra = Object.keys(obj).filter((k) => !allowed.includes(k));
+  if (!extra.length) return null;
+  const fs = el("fieldset", {}, el("legend", { textContent: t("sec.extra") }));
+  for (const k of extra) fs.append(el("div", { className: "extra" }, el("span", { textContent: JSON.stringify(k) + ": " + inline(obj[k]) }),
+    el("button", { type: "button", className: "btn small danger", textContent: t("extra.rm"), onclick: () => setKey(obj, k, undefined, true) })));
+  return fs;
+}
+function statusBox(err, ok) {
+  return el("div", { className: "status" + (err ? " err" : "") },
+    el("div", { className: "st-main", textContent: err ? t("st.err") : ok }), err ? el("div", { textContent: err }) : null);
+}
+
+function slotForm(s, i) {
+  const out = [];
+  const head = el("fieldset", {}, el("legend", {}, t("sec.content"), el("span", { className: "lg-sub", textContent: "#" + (i + 1) })));
+  const msel = el("select", { id: nextId() }, APP.modes.map((m) => el("option", { value: m, textContent: t("mode." + m), selected: m === s.mode })));
+  msel.onchange = () => { state.doc.slots[i] = changeMode(s, msel.value); resetPreview(); changed({ structure: true }); };
+  head.append(row(t("f.mode"), "mode", msel, msel.id));
+  const m = s.mode;
+  if (m === "text") {
+    const inp = textField(s, "text");
+    head.append(row(t("f.text"), "text", [inp, iconChips((x) => insertAt(inp, x)), note(t("f.text.note"))]));
+  }
+  if (m === "text" || m === "feed") {
+    head.append(row(t("f.direction"), "direction", seg(s, "direction", APP.directions, (d) => t("dir." + d), { dflt: "rtl" })));
+    head.append(row(t("f.speed"), "speed", [numField(s, "speed", { min: 1, max: 200, placeholder: String(APP.defaultText.speed) }), note(t("f.speed.note"))]));
+  }
+  if (m === "clock") {
+    head.append(row(t("f.h24"), "h24", seg(s, "h24", [true, false], yesNo, { dflt: true })));
+    head.append(row(t("f.seconds"), "seconds", seg(s, "seconds", [true, false], yesNo, { dflt: true })));
+  }
+  if (m === "countdown") {
+    const kind = "target" in s ? "target" : "duration";
+    head.append(row(t("f.cdKind"), "", seg({ k: kind }, "k", ["duration", "target"], (k) => t("cd." + k), { onpick: (k) => {
+      if (k === kind) return;
+      if (k === "target") { delete s.duration; const d = new Date(Date.now() + 86400000); s.target = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} 12:00`; }
+      else { delete s.target; s.duration = "05:00"; }
+      resetPreview(); changed({ structure: true });
+    } })));
+    if (kind === "duration") head.append(row(t("f.duration"), "duration", [textField(s, "duration", { mono: true, placeholder: "05:00" }), note(t("f.duration.note"))]));
+    else {
+      const id = nextId(), cur = isStr(s.target) ? s.target : "";
+      const inp = el("input", { id, type: "datetime-local", step: 1, value: cur.replace(" ", "T") });
+      inp.oninput = () => { if (inp.value) { const v = inp.value.replace("T", " "); setKey(s, "target", v.length === 19 && v.endsWith(":00") ? v.slice(0, 16) : v); resetPreview(); } };
+      head.append(row(t("f.target"), "target", [inp, note(t("f.target.note"))], id));
+    }
+    const em = textField(s, "end_message", { allowUnset: false });
+    head.append(row(t("f.endMessage"), "end_message", [em, iconChips((x) => insertAt(em, x)), note(t("f.endMessage.note"))]));
+  }
+  if (m === "count") {
+    head.append(row(t("f.start"), "start", [numField(s, "start", { step: 1, min: 0, max: 359999, placeholder: "0" }), note(t("f.start.note"))]));
+    head.append(row(t("f.up"), "up", seg(s, "up", [true, false], yesNo, { dflt: true })));
+  }
+  if (m === "pixelart") head.append(pixelEditor(s));
+  if (m === "feed") feedRows(s, head);
+  out.push(head);
+  if (APP.styleModes.includes(m)) out.push(styleFieldsets(s, false));
+  out.push(ledFieldset(s, false));
+  const allowed = ["mode", "led"].concat(APP.modeKeys[m] || [], APP.styleModes.includes(m) ? STYLE_KEYS : []);
+  out.push(extraFieldset(s, allowed));
+  const p = view && view.per[i];
+  out.push(statusBox(p && p.err, t("st.ok")));
+  return out;
+}
+function feedRows(s, fs) {
+  const src = APP.sources.includes(s.source) ? s.source : "url";
+  fs.append(row(t("f.source"), "source", seg(s, "source", APP.sources, (x) => t("src." + x), { onpick: (x) => {
+    if (x === s.source) return;
+    for (const k of ["url", "field", "lat", "lon", "name", "from", "to", "template", "every"]) delete s[k];
+    s.source = x;
+    if (x === "url") s.url = "https://api.github.com/zen";
+    if (x === "weather") { s.lat = 41.89; s.lon = 12.48; s.name = "ROMA"; }
+    if (x === "exchange") { s.from = "EUR"; s.to = "USD"; }
+    changed({ structure: true });
+  } })));
+  if (src === "url") {
+    fs.append(row(t("f.url"), "url", [textField(s, "url", { mono: true, placeholder: "https://" }), note(t("f.url.note"))]));
+    fs.append(row(t("f.field"), "field", [textField(s, "field", { mono: true, allowUnset: true }), note(t("f.field.note"))]));
+  } else if (src === "weather") {
+    fs.append(row(t("f.lat"), "lat", numField(s, "lat", { step: "0.01", min: -90, max: 90 })));
+    fs.append(row(t("f.lon"), "lon", numField(s, "lon", { step: "0.01", min: -180, max: 180 })));
+    fs.append(row(t("f.name"), "name", textField(s, "name", { allowUnset: true })));
+  } else {
+    fs.append(row(t("f.from"), "from", textField(s, "from", { mono: true, placeholder: "EUR" })));
+    fs.append(row(t("f.to"), "to", textField(s, "to", { mono: true, placeholder: "USD" })));
+  }
+  const tp = textField(s, "template", { allowUnset: true, placeholder: APP.templates[src] });
+  fs.append(row(t("f.template"), "template", [tp, iconChips((x) => insertAt(tp, x)), note(t("f.template." + src))]));
+  fs.append(row(t("f.every"), "every", [numField(s, "every", { step: 1, min: 30, max: 86400, placeholder: String(APP.every[src]) }), note(t("f.every.note"))]));
+  fs.append(row(t("f.placeholder"), "text", [textField(s, "text", { allowUnset: true, placeholder: "..." }), note(t("f.placeholder.note"))]));
+  fs.append(row(t("f.direction"), "direction", seg(s, "direction", APP.directions, (d) => t("dir." + d), { dflt: "rtl" })));
+  fs.append(row(t("f.speed"), "speed", [numField(s, "speed", { min: 1, max: 200, placeholder: String(APP.defaultText.speed) }), note(t("f.speed.note"))]));
+}
+
+// pixel art: grid painter + palette + rows as text
+function pixelEditor(s) {
+  const wrapEl = el("div", { className: "pa-wrap" });
+  if (!Array.isArray(s.rows) || !s.rows.every(isStr) || !isDict(s.palette ?? {})) { wrapEl.append(note(t("st.err"), "err")); return wrapEl; }
+  if (!isDict(s.palette)) s.palette = {};
+  const rows = s.rows, pal = s.palette;
+  const gw = Math.max(1, ...rows.map((r) => r.length)), gh = rows.length;
+  const chars = Object.keys(pal);
+  if (state.pa.ch !== "." && !chars.includes(state.pa.ch)) state.pa.ch = chars[0] || ".";
+  const cell = Math.max(6, Math.min(22, Math.floor(440 / Math.max(gw, gh))));
+  const cv = el("canvas", { className: "pa-grid", width: gw * cell, height: gh * cell });
+  const g = cv.getContext("2d");
+  const paint = () => {
+    g.fillStyle = "#0b0b0b"; g.fillRect(0, 0, cv.width, cv.height);
+    rows.forEach((r, y) => { for (let x = 0; x < gw; x++) { const c = r[x] || "."; g.fillStyle = c in pal && isStr(pal[c]) ? pal[c] : "#1c1c1c"; g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); } });
+  };
+  paint();
+  let drawing = false;
+  const at = (e) => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * gw), Math.floor((e.clientY - b.top) / b.height * gh)]; };
+  const put = (e) => {
+    const [x, y] = at(e); if (x < 0 || y < 0 || x >= gw || y >= gh) return;
+    const r = rows[y].padEnd(gw, "."), ch = state.pa.ch;
+    if (r[x] === ch) return;
+    rows[y] = r.slice(0, x) + ch + r.slice(x + 1);
+    paint(); changed(); ta.value = rows.join("\n");
+  };
+  cv.onpointerdown = (e) => { drawing = true; cv.setPointerCapture(e.pointerId); put(e); };
+  cv.onpointermove = (e) => { if (drawing) put(e); };
+  cv.onpointerup = () => { drawing = false; };
+  const palBox = el("div", { className: "pa-pal" });
+  const pick = (c) => { state.pa.ch = c; for (const b of palBox.querySelectorAll(".pc")) b.setAttribute("aria-pressed", String(b.dataset.ch === c)); };
+  palBox.append(el("button", { type: "button", className: "pc", dataset: { ch: "." }, "aria-pressed": String(state.pa.ch === "."), onclick: () => pick(".") }, "· " + t("pa.erase")));
+  for (const c of chars) {
+    const col = el("input", { type: "color", value: isStr(pal[c]) && /^#[0-9a-f]{6}$/i.test(pal[c]) ? pal[c] : "#ffffff" });
+    col.oninput = () => { pal[c] = col.value; paint(); changed(); };
+    palBox.append(el("span", { className: "pc", dataset: { ch: c }, "aria-pressed": String(state.pa.ch === c), onclick: (e) => { if (e.target !== col) pick(c); } }, c, col));
+  }
+  palBox.append(el("button", { type: "button", className: "btn small", textContent: t("pa.add"), onclick: () => {
+    const free = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"].find((c) => !(c in pal));
+    if (!free) return;
+    pal[free] = "#ffffff"; state.pa.ch = free; changed({ structure: true });
+  } }));
+  const wIn = el("input", { type: "number", min: 1, max: 64, value: gw }), hIn = el("input", { type: "number", min: 1, max: 48, value: gh });
+  const resize = () => {
+    const w = Math.max(1, Math.min(64, parseInt(wIn.value, 10) || gw)), h = Math.max(1, Math.min(48, parseInt(hIn.value, 10) || gh));
+    const nr = [];
+    for (let y = 0; y < h; y++) nr.push((rows[y] || "").padEnd(w, ".").slice(0, w));
+    s.rows = nr; changed({ structure: true });
+  };
+  wIn.onchange = resize; hIn.onchange = resize;
+  const ta = el("textarea", { className: "mono", value: rows.join("\n"), rows: Math.min(16, gh + 1) });
+  ta.oninput = () => { s.rows = ta.value.split("\n"); changed(); };
+  ta.onchange = () => renderForm();
+  wrapEl.append(el("div", { className: "pa-size" }, t("pa.size"), el("label", {}, t("pa.w") + " ", wIn), el("label", {}, t("pa.h") + " ", hIn)),
+    palBox, cv, note(t("pa.note")), el("details", {}, el("summary", { textContent: t("pa.rows") }), ta));
+  return wrapEl;
+}
+
+function fileForm() {
+  const d = state.doc, out = [];
+  const gen = el("fieldset", {}, el("legend", { textContent: t("sec.general") }));
+  const langs = Object.keys(BADGE_LANG).sort();
+  gen.append(row(t("g.language"), "language", choiceField(d, "language", langs, (c) => (BADGE_LANG[c]._name || c) + " (" + c + ")", { inherit: "English (en)" })));
+  gen.append(row(t("g.start"), "start", [numField(d, "start", { step: 1, min: 1, max: d.slots.length, placeholder: "1" }), note(t("g.start.note"))]));
+  out.push(gen);
+  const defs = lazyObj(d, "defaults");
+  for (const fs of [styleFieldsets(defs, true), ledFieldset(defs, true)]) {
+    const lg = fs.querySelector("legend"); lg.textContent = t("sec.defaults") + ": " + lg.textContent.toLowerCase();
+    out.push(fs);
+  }
+  // network
+  const nw = el("fieldset", {}, el("legend", { textContent: t("sec.network") }));
+  const hasN = isDict(d.network);
+  const nchk = el("input", { type: "checkbox", checked: hasN });
+  nchk.onchange = () => setKey(d, "network", nchk.checked ? { utc_offset: 1, dst: "eu" } : undefined, true);
+  nw.append(el("label", { className: "chk" }, nchk, t("n.use")));
+  if (hasN) {
+    const n = d.network;
+    nw.append(row(t("n.ntp"), "network > ntp", seg(n, "ntp", ["auto", true, false], (v) => t("ntp." + v), { dflt: "auto", onpick: (v) => setKey(n, "ntp", v === "auto" ? undefined : v, true) })));
+    nw.append(row(t("n.offset"), "network > utc_offset", numField(n, "utc_offset", { step: "0.5", min: -12, max: 14, placeholder: "0" })));
+    nw.append(row(t("n.dst"), "network > dst", seg(n, "dst", APP.dstRules, (v) => t("dst." + v), { dflt: "none" })));
+    const ex = extraFieldset(n, Object.keys(APP.defaultNetwork)); if (ex) nw.append(ex);
+  }
+  nw.append(note(t("n.note")));
+  out.push(nw);
+  // remote
+  const rf = el("fieldset", {}, el("legend", { textContent: t("sec.remote") }));
+  const hasR = isDict(d.remote);
+  const rchk = el("input", { type: "checkbox", checked: hasR });
+  rchk.onchange = () => setKey(d, "remote", rchk.checked ? { url: "https://", every: 60 } : undefined, true);
+  rf.append(el("label", { className: "chk" }, rchk, t("r.use")));
+  if (hasR) {
+    rf.append(row(t("r.url"), "remote > url", textField(d.remote, "url", { mono: true, placeholder: "https://" })));
+    rf.append(row(t("r.every"), "remote > every", numField(d.remote, "every", { step: 1, min: 5, max: 1440, placeholder: "60" })));
+  }
+  rf.append(note(t("r.note")));
+  out.push(rf);
+  out.push(extraFieldset(d, TOP_ORDER));
+  const fileErr = view && view.res.err && !view.per.some((p) => p.err) ? view.res.err : null;
+  out.push(statusBox(fileErr, t("st.ok")));
+  return out;
+}
+function rawForm() {
+  const res = view ? view.res : null;
+  const ta = el("textarea", { className: "mono", value: state.rawText, spellcheck: false });
+  ta.style.minHeight = "420px"; ta.style.whiteSpace = "pre";
+  ta.oninput = () => { state.rawText = ta.value; markDirty(); analyze(); renderSide(); $("rawErr").textContent = view.res.err || ""; };
+  const go = el("button", { className: "btn small", textContent: t("raw.go"), onclick: () => {
+    const line = view.res.line; if (!line) return;
+    const lines = ta.value.split("\n"); let pos = 0;
+    for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+    ta.focus(); ta.setSelectionRange(pos, pos + (lines[line - 1] || "").length);
+  } });
+  const apply = el("button", { className: "btn small primary", textContent: t("raw.apply"), onclick: () => {
+    const lbl = state.sourceLabel, h = state.dirHandle;
+    setDocument(state.rawText, lbl, { dirHandle: h, dirty: true });
+  } });
+  return [el("h2", { textContent: t("raw.h") }), el("div", { className: "errbox", id: "rawErr", textContent: res && res.err ? res.err : "" }),
+    el("div", { className: "actions" }, go, apply), el("div", { className: "rawbox" }, ta)];
+}
+function renderForm() {
+  const f = $("form");
+  const focusId = document.activeElement && f.contains(document.activeElement) ? document.activeElement.id : null;
+  uid = 0;
+  let kids;
+  if (!state.doc) kids = state.rawText !== null ? rawForm() : [];
+  else if (state.sel < 0 || !state.doc.slots[state.sel]) kids = fileForm();
+  else kids = slotForm(state.doc.slots[state.sel], state.sel);
+  f.replaceChildren(...kids.filter(Boolean));
+  if (focusId && $(focusId)) $(focusId).focus();
+}
+
+// ======================================================================
+// Warnings (things the badge accepts but that may not look as expected)
+// ======================================================================
+function slotWarnings(i) {
+  const p = view && view.per[i];
+  if (!p || !p.slot) return [];
+  const s = p.slot, out = [], n = i + 1;
+  if ("font" in s && !FONTS[s.font]) out.push(t("w.font", { n, font: s.font, fb: APP.fallbackFont }));
+  const texts = [];
+  if (s.mode === "text") texts.push(s.text);
+  if (s.mode === "countdown") texts.push(s.end_message);
+  if (s.mode === "feed") texts.push(s.template, s.text);
+  const f = FONTS[s.font] || FONTS[APP.fallbackFont];
+  for (const tx of texts) {
+    if (!isStr(tx)) continue;
+    const plain = splitIcons(tx).filter(([k]) => k === "t").map(([, v]) => v).join("");
+    const miss = [...new Set([...plain].filter((c) => !hasGlyph(f, c)))];
+    if (miss.length) out.push(t("w.glyph", { n, font: s.font in FONTS ? s.font : APP.fallbackFont, chars: miss.join(" ") }));
+    for (const m of plain.matchAll(/\[([a-z_]+)\]/g)) out.push(t("w.icon", { n, name: m[0] }));
+  }
+  return out;
+}
+function renderSide() {
+  const facts = $("facts"), warns = $("warns");
+  warns.replaceChildren();
+  if (!view) { facts.textContent = ""; return; }
+  const res = view.res;
+  if (res.err) {
+    facts.textContent = t("facts.err");
+    warns.append(el("li", { className: "err", textContent: res.err, onclick: () => { const i = view.per.findIndex((p) => p.err); if (state.doc) select(i >= 0 ? i : -1); } }));
+  } else {
+    const s = res.cfg.slots[Math.max(0, state.sel)] || res.cfg.slots[0];
+    facts.textContent = t("facts", { n: res.cfg.slots.length, lang: res.cfg.language, w: Math.ceil(320 / s.led.pitch), h: Math.ceil(240 / s.led.pitch) });
+  }
+  if (state.doc) state.doc.slots.forEach((_, i) => { for (const w of slotWarnings(i)) warns.append(el("li", { textContent: w, onclick: () => select(i) })); });
+}
+
+// ======================================================================
+// Preview: the badge, animated
+// ======================================================================
+const pv = { mode: null, matrix: null, key: null, t0: performance.now(), last: performance.now(), img: ctx.createImageData(320, 240), shown: 0 };
+function resetPreview() { pv.key = null; }
+function pvSlotIndex() {
+  const n = view && view.res.cfg ? view.res.cfg.slots.length : 0;
+  if (!n) return -1;
+  return state.sel >= 0 && state.sel < n ? state.sel : view.res.cfg.start;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - pv.last >= 33) step(now);   // ~30 fps, like the badge
+}
+function step(now) {
+  const dt = Math.min(200, now - pv.last); pv.last = now;
+  if (!view) return;
+  const res = view.res;
+  if (res.err) {
+    if (pv.key !== "err:" + res.err) { pv.key = "err:" + res.err; drawErrorScreen(ctx, bt(res.lang, "err_title", "scrolled.json"), res.err, bt(res.lang, "err_hint")); }
+    return;
+  }
+  const i = pvSlotIndex();
+  const slot = res.cfg.slots[i];
+  const key = i + "|" + JSON.stringify(slot) + "|" + LANG;
+  if (key !== pv.key) {
+    pv.key = key; pv.matrix = new Matrix(slot.led); pv.mode = makeMode(slot, pv.matrix, res.lang); pv.t0 = now; pv.shown = i;
+  }
+  const t = Math.floor(now - pv.t0);
+  pv.mode.update(dt);
+  pv.matrix.begin();
+  pv.mode.draw(t);
+  pv.matrix.present(pv.img);
+  ctx.putImageData(pv.img, 0, 0);
+}
+function pressKey(k) {
+  if (!state.doc || !view || view.res.err) return;
+  const n = state.doc.slots.length;
+  if (k === "A" || k === "C") select(((state.sel < 0 ? pv.shown : state.sel) + (k === "A" ? -1 : 1) + n) % n);
+  else if (k === "B" && pv.mode) pv.mode.toggle();
+}
+
+// ======================================================================
+// Wiring
+// ======================================================================
+function changed({ structure = false } = {}) {
+  markDirty();
+  analyze();
+  renderLists();
+  if (structure) renderForm();
+  else {
+    // refresh only the status box of the form
+    const st = $("form").querySelector(".status");
+    if (st) {
+      const p = state.sel >= 0 && view ? view.per[state.sel] : null;
+      const err = state.sel >= 0 ? p && p.err : view && view.res.err && !view.per.some((q) => q.err) ? view.res.err : null;
+      st.replaceWith(statusBox(err, t("st.ok")));
+    }
+  }
+  renderSide();
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll("[data-i18n-html]")) e.innerHTML = t(e.dataset.i18nHtml); // own dictionary only
+  for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
+  for (const e of document.querySelectorAll("[data-i18n-aria]")) e.setAttribute("aria-label", t(e.dataset.i18nAria));
+  for (const e of document.querySelectorAll("[data-i18n-empty]")) e.dataset.empty = t(e.dataset.i18nEmpty);
+  document.querySelector('meta[name="description"]').content = t("meta.desc");
+  for (const b of document.querySelectorAll(".lang-btn")) b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+  const am = $("addMode"), cur = am.value || "text";
+  am.replaceChildren(...APP.modes.map((m) => el("option", { value: m, textContent: t("mode." + m), selected: m === cur })));
+  renderAll();
+}
+function setLang(lang) {
+  if (!I18N[lang] || lang === LANG) return;
+  LANG = lang;
+  try { localStorage.setItem("se-lang", lang); } catch {}
+  applyLang();
+}
+function renderAll() {
+  analyze();
+  updateSource();
+  const has = currentText() !== null;
+  $("btnSave").disabled = $("btnDownload").disabled = !has;
+  for (const id of ["sAdd", "sDup", "sDel", "sUp", "sDown", "addMode"]) $(id).disabled = !state.doc;
+  renderLists(); renderForm(); renderSide();
+}
+
+$("btnOpenDir").onclick = () => { if (!confirmDiscard()) return; if (window.showDirectoryPicker && window.self === window.top) openDirFSA(); else $("inDir").click(); };
+$("btnOpenFile").onclick = () => { if (confirmDiscard()) $("inFile").click(); };
+$("btnNew").onclick = () => { if (confirmDiscard()) setDocument(EXAMPLE_TEXT, () => t("src.start"), { dirty: true }); };
+$("btnSave").onclick = save;
+$("btnDownload").onclick = () => downloadFile();
+$("inFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openJsonFile(f); };
+$("inDir").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) openDirInput(fs); };
+for (const [id, op] of [["sAdd", "add"], ["sDup", "dup"], ["sDel", "del"], ["sUp", "up"], ["sDown", "down"]]) $(id).onclick = () => slotOp(op);
+for (const b of document.querySelectorAll(".lang-btn")) b.onclick = () => setLang(b.dataset.lang);
+$("kA").onclick = () => pressKey("A");
+$("kB").onclick = () => pressKey("B");
+$("kC").onclick = () => pressKey("C");
+$("optZoom").onchange = (e) => document.querySelector(".device").style.setProperty("--zoom", e.target.value);
+$("btnPng").onclick = () => canvas.toBlob((b) => { download(b, "scrolled.png"); toast(t("toast.png")); });
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+});
+window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// Test hooks (used by tests/*.py through Playwright)
+window.SE = { parseConfig, docToText, setDocument, state, currentText, fx, span, splitIcons, measure: (f, s) => measure(FONTS[f], s, 1), glyphBox, inkOf, changeMode, NEW_SLOT,
+  renderFrame: (ms) => { pv.last = ms - 33; step(ms); } };
+
+applyLang();
+setDocument(EXAMPLE_TEXT, () => t("src.start"));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
