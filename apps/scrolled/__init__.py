@@ -335,7 +335,10 @@ def on_remote(text):
 def setup_jobs():
     jobs, seen = [], set()
     if cfg["remote"]:
-        jobs.append(Job(cfg["remote"]["url"], cfg["remote"]["every"] * 60000, on_remote, "remote"))
+        # chiamata anche da on_remote: il job del file remoto resta lo stesso, con i suoi
+        # tempi, altrimenti ripartirebbe da zero e il file si riscaricherebbe subito
+        old = [j for j in net.jobs if j.name == "remote"]
+        jobs.append(old[0] if old else Job(cfg["remote"]["url"], cfg["remote"]["every"] * 60000, on_remote, "remote"))
     for s in cfg["slots"]:
         if s["mode"] == "feed" and feeds.key(s) not in seen:
             seen.add(feeds.key(s))

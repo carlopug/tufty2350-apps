@@ -123,8 +123,8 @@ In `scrolled.json`:
 - `network` e `remote` vengono sempre dal file sul badge, mai dallo scaricamento.
 - Se la risposta è valida, le sue insegne sostituiscono quelle del badge e se ne salva una
   copia in `/scrolled_remote.json`. Quella copia si usa all'avvio, anche senza WiFi.
-- Se la risposta non è valida, il badge tiene le sue insegne e mostra l'errore per qualche
-  secondo.
+- Se la risposta non è valida, il badge tiene le sue insegne, mostra l'errore in un breve
+  messaggio e riprova dopo 60 s.
 - L'[editor web](scrolled-editor/README.it.md) scrive file in questo formato e mostra gli
   stessi errori del badge.
 
