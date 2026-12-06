@@ -134,7 +134,10 @@ countdown con `target` quando l'ora del badge non è impostata. Senza di loro l'
 mai il WiFi.
 
 Le reti sono quelle salvate da [`wifi_config`](wifi-config.md) (`/secrets.py`, poi
-`/multi_secrets.py`). L'app le prova in ordine, 15 s ciascuna, e riprova ogni 5 minuti.
+`/multi_secrets.py`). L'app le prova in ordine, fino a 15 s ciascuna, e riprova ogni 5 minuti.
+Una rete "non trovata" si riprova entro quei 15 s, perché la prima risposta dopo
+l'accensione della radio può essere sbagliata. Con la password sbagliata si passa subito
+alla rete successiva.
 Mentre si collega o scarica, l'app non si blocca mai.
 
 ### Ora da internet

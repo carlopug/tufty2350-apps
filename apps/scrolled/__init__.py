@@ -70,6 +70,8 @@ cfg, error, cfg_file = C.load()
 if state["lang"]:
     L.carica(state["lang"])
 
+# Copia delle ultime insegne scaricate: prima riga l'indirizzo, poi il file. Si usa
+# all'avvio solo se l'indirizzo e' ancora quello di "remote" nel file.
 REMOTE_CACHE = "/scrolled_remote.json"  # "/" e' l'unico volume scrivibile dall'app
 
 current = {"i": 0, "slot": None, "matrix": None, "mode": None}
@@ -323,7 +325,7 @@ def on_remote(text):
         return False
     try:
         with open(REMOTE_CACHE, "w") as f:
-            f.write(text)
+            f.write(cfg["remote"]["url"] + "\n" + text)
     except OSError:
         pass
     setup_jobs()
@@ -350,7 +352,9 @@ def setup_net():
     if cfg["remote"]:
         try:
             with open(REMOTE_CACHE) as f:
-                use_remote(f.read(), quiet=True)  # ultime insegne scaricate, subito
+                url, _, text = f.read().partition("\n")
+            if url == cfg["remote"]["url"]:
+                use_remote(text, quiet=True)  # ultime insegne scaricate, subito
         except OSError:
             pass
     if not net_needed():

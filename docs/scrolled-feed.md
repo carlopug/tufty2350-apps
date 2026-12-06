@@ -119,7 +119,9 @@ In `scrolled.json`:
   `language` is ignored.
 - `network` and `remote` always come from the file on the badge, never from the download.
 - If the answer is valid, its signs replace the ones on the badge, and a copy is saved as
-  `/scrolled_remote.json`. That copy is used at start-up, even without WiFi.
+  `/scrolled_remote.json`. That copy is used at start-up, even without WiFi, but only while
+  `remote.url` stays the same: after a change of address the badge shows its own signs until
+  the first download from the new one.
 - If the answer is not valid, the badge keeps its signs, shows the error in a short message
   and tries again after 60 s.
 - The [web editor](scrolled-editor/README.md) writes files in this format, and it shows the

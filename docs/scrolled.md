@@ -131,8 +131,9 @@ Only signs that need it use the network: feeds, `remote`, or a clock or `target`
 when the badge time is not set. Without them the app never turns WiFi on.
 
 The networks are the ones saved by [`wifi_config`](wifi-config.md) (`/secrets.py`, then
-`/multi_secrets.py`). The app tries them in order, 15 s each, and tries again every 5
-minutes. The app never blocks while it connects or downloads.
+`/multi_secrets.py`). The app tries them in order, up to 15 s each, and tries again every
+5 minutes. A network reported as not found is tried again within those 15 s, because the
+first answer after the radio turns on can be wrong. A wrong password moves on at once. The app never blocks while it connects or downloads.
 
 ### Time from the internet
 

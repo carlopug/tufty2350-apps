@@ -21,10 +21,12 @@ import gc
 
 CONNECT_MS = 15000
 GRACE_MS = 2000  # subito dopo connect() lo stato puo' essere ancora l'errore del tentativo prima
+REJOIN_MS = 3000  # "non trovata" o "errore" entro il timeout: si richiama connect() con questa pausa
 RETRY_MS = 5 * 60 * 1000
 ERROR_RETRY_MS = 60 * 1000  # dopo uno scaricamento fallito
 FETCH_TIMEOUT_S = 15
-_FAIL = (-3, -2, -1)  # password sbagliata, rete non trovata, errore
+WRONG_PASSWORD = -3
+_RETRY = (-2, -1)  # rete non trovata, errore: possono essere passeggeri (radio appena accesa)
 
 
 def _vars(path):
@@ -102,6 +104,8 @@ class Net:
         self._deadline = 0
         self._retry_at = 0
         self._started = 0
+        self._rejoin_at = 0
+        self._pw = ""
         self._active = None  # (job, AsyncFetch)
 
     # --- comandi ------------------------------------------------------------
@@ -154,14 +158,21 @@ class Net:
         self.events.append(("try", ssid))
         self._deadline = now + CONNECT_MS
         self._started = now
+        self._rejoin_at = now + GRACE_MS
+        self._pw = pw
+        if not self._join():
+            self._deadline = now  # prossima rete al giro dopo
+
+    def _join(self):
         try:
             self.wlan.disconnect()
-            if pw:
-                self.wlan.connect(ssid, pw)
+            if self._pw:
+                self.wlan.connect(self.ssid, self._pw)
             else:
-                self.wlan.connect(ssid)
+                self.wlan.connect(self.ssid)
+            return True
         except Exception:  # noqa: BLE001
-            self._deadline = now  # prossima rete al giro dopo
+            return False
 
     def _failed(self, now):
         self.status = "failed"
@@ -186,13 +197,22 @@ class Net:
             if self.wlan.isconnected():
                 self.status = "online"
                 self.events.append(("online", self.ssid))
-            elif (self.wlan.status() in _FAIL and now > self._started + GRACE_MS) or now > self._deadline:
-                self.events.append(("give_up", (self.ssid, self.wlan.status(), now > self._deadline)))
-                try:
-                    self.wlan.disconnect()
-                except Exception:  # noqa: BLE001
-                    pass
-                self._next(now)
+            else:
+                ws = self.wlan.status()
+                late = now > self._started + GRACE_MS
+                if now > self._deadline or (ws == WRONG_PASSWORD and late):
+                    self.events.append(("give_up", (self.ssid, ws, now > self._deadline)))
+                    try:
+                        self.wlan.disconnect()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    self._next(now)
+                elif ws in _RETRY and now > self._rejoin_at:
+                    # una sola risposta "non trovata" non basta: a volte arriva subito dopo
+                    # l'accensione della radio con la rete presente. Si riprova fino al timeout.
+                    self.events.append(("rejoin", (self.ssid, ws)))
+                    self._rejoin_at = now + REJOIN_MS
+                    self._join()
         elif st == "online":
             if not self.wlan.isconnected():
                 self._drop_fetch()
