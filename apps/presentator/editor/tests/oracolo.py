@@ -52,7 +52,8 @@ COMMANDS = [
     {"name": "empty text", "text": ""},
     {"name": "step wait", "steps": [["wait", 3]]},
     {"name": "step num", "steps": [[5, "x"]]},
-    # [["a"], "x"] (step type that is a list) is left out: comandi.py raises TypeError there
+    {"name": "step list", "steps": [[["a"], "x"]]},
+    {"name": "step object", "steps": [[{"a": 1}, "x"]]},
     {"name": "steps empty", "steps": []},
     {"name": "steps one", "steps": [["keys"]]},
     {"name": "steps str", "steps": "keys"},
