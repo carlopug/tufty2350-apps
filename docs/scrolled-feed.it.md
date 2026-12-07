@@ -127,7 +127,7 @@ In `scrolled.json`:
   fino al primo scaricamento dal nuovo.
 - Se la risposta non è valida, il badge tiene le sue insegne, mostra l'errore in un breve
   messaggio e riprova dopo 60 s.
-- L'[editor web](scrolled-editor/README.it.md) scrive file in questo formato e mostra gli
+- L'[editor web](../apps/scrolled/editor/README.it.md) scrive file in questo formato e mostra gli
   stessi errori del badge.
 
 Un file remoto può contenere insegne feed: così un indirizzo gestisce l'elenco e altri

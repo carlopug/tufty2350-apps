@@ -47,6 +47,8 @@ English.
 
    The apps expect to live in `/system/apps/<name>`, so keep the folder names unchanged.
    `multi_badge` installs next to the firmware's own `badge` app and does not replace it.
+   An app's `editor/` folder (see below) can be copied too: the launcher ignores it, and the
+   editor can then be opened straight from the drive.
 3. Copy `secrets.example.py` to the **root** of the drive as `secrets.py`, then fill in your
    WiFi network, region and timezone. This step is only needed by `wifi_config`,
    `claude_monitor` and the online signs of `scrolled`.
@@ -86,10 +88,11 @@ one for a makerspace. Each profile has its own name, role, logo, fonts and colou
 
 Configuration lives in `badge.json`; start from `badge.example.json`.
 
-> **Web editor:** [Multi Badge Editor](https://carlopug.github.io/tufty2350-apps/editor/) edits
-> `badge.json` in the browser, with a live preview of the badge and its exact QR code. In Chrome
-> or Edge it saves straight into `apps/multi_badge` on the badge connected over USB. It is a
-> single offline-capable HTML page: see [`docs/editor`](docs/editor/README.md).
+> **Web editor:** [Multi Badge Editor](https://carlopug.github.io/tufty2350-apps/apps/multi_badge/editor/)
+> edits `badge.json` in the browser, with a live preview of the badge and its exact QR code. In
+> Chrome or Edge it saves straight into `apps/multi_badge` on the badge connected over USB. It is
+> a single offline-capable HTML page that ships with the app: see
+> [`apps/multi_badge/editor`](apps/multi_badge/editor/README.md).
 
 - **Layout:** `config` holds the shared layout and transition settings.
 - **Profiles:** each entry in `profiles` holds `NAME`, `ROLE`, `PHONE`, `EMAIL`, `COMPANY`,
@@ -136,6 +139,12 @@ official, updatable firmware.
   - every message is signed with HMAC-SHA256, using a key shared by the badge and the dongle;
   - each message also carries a per-connection nonce and a counter;
   - the dongle ignores forged, replayed or incomplete messages.
+
+> **Web editor:** [Presentator Editor](https://carlopug.github.io/tufty2350-apps/apps/presentator/editor/)
+> edits `comandi.json` in the browser: groups, commands and macros, a key pad, a preview of the
+> badge screens, and the same checks and messages as the badge, for each PC keyboard layout. In
+> Chrome or Edge it saves straight into `apps/presentator` on the badge connected over USB. It
+> ships with the app: see [`apps/presentator/editor`](apps/presentator/editor/README.md).
 
 Languages and layouts live in the badge app only: updating from an older version needs **no
 dongle reflash**.
@@ -191,11 +200,11 @@ badge).
 Signs live in `scrolled.json`; start from `scrolled.example.json`. Bad files show the line
 and the reason on the badge.
 
-> **Web editor:** [Scrolled Editor](https://carlopug.github.io/tufty2350-apps/scrolled-editor/)
+> **Web editor:** [Scrolled Editor](https://carlopug.github.io/tufty2350-apps/apps/scrolled/editor/)
 > edits `scrolled.json` in the browser, with an animated preview of the LED matrix and the same
 > checks and error messages as the badge. In Chrome or Edge it saves straight into
-> `apps/scrolled` on the badge connected over USB. See
-> [`docs/scrolled-editor`](docs/scrolled-editor/README.md).
+> `apps/scrolled` on the badge connected over USB. It ships with the app: see
+> [`apps/scrolled/editor`](apps/scrolled/editor/README.md).
 
 Details: [`docs/scrolled.md`](docs/scrolled.md) ([Italiano](docs/scrolled.it.md)). Live data
 from your own server: [`docs/scrolled-feed.md`](docs/scrolled-feed.md)
@@ -277,21 +286,23 @@ The Presentator script runs every scenario in English and in Italian (file names
 The simulator needs a GPU-accelerated Chromium: the scripts already pass the right flags.
 It can differ from the real display by a few pixels, so always confirm on the badge.
 
-Apps with a configuration file have an official web editor that ships with the app. When an
-app changes, rebuild its editor and run its test:
+Apps with a configuration file have an official web editor that ships with the app, in
+`apps/<app>/editor/`. When an app changes, rebuild its editor and run its test, which checks
+the editor against the app's own code (Playwright + Chromium):
 
 ```sh
-python docs/scrolled-editor/build.py
-python docs/scrolled-editor/tests/oracolo.py   # the editor and apps/scrolled/config.py must agree
+python apps/multi_badge/editor/build.py && python apps/multi_badge/editor/tests/oracolo.py
+python apps/presentator/editor/build.py && python apps/presentator/editor/tests/oracolo.py
+python apps/scrolled/editor/build.py    && python apps/scrolled/editor/tests/oracolo.py
 ```
 
 ## Repository layout
 
 ```
 apps/                 the badge apps (copy to /system/apps on the badge)
+apps/<app>/editor/    the web editor of an app with a configuration file
 dev_checks/           desktop tests and simulator harnesses
-docs/                 extra documentation, screenshots and the web editors
-                      (docs/editor, docs/scrolled-editor)
+docs/                 extra documentation and screenshots
 presentator_dongle/   ESP32-S3 firmware (PlatformIO), tools, tests, 3D-printable case
 secrets.example.py    template for the badge's secrets.py
 ```
@@ -300,7 +311,7 @@ secrets.example.py    template for the badge's secrets.py
 
 [MIT](LICENSE), except `apps/multi_badge/uQR.py`, which keeps its own BSD licence
 (`apps/multi_badge/uQR_LICENSE.txt`). The Badgeware firmware and its fonts are not included in
-the apps. The web editor in `docs/editor` embeds three firmware fonts (DynaPuff, Indie Flower,
-Mona Sans), which are under the SIL Open Font License: see `docs/editor/fonts/`. The web editor
-in `docs/scrolled-editor` embeds the firmware pixel fonts from
-[pimoroni/tufty2350](https://github.com/pimoroni/tufty2350) (MIT): see `docs/scrolled-editor/fonts/`.
+the apps. The web editors embed some firmware fonts, each with its licence in the editor's
+`fonts/` folder: the Multi Badge Editor has DynaPuff, Indie Flower and Mona Sans (SIL Open Font
+License); the Presentator and Scrolled editors have pixel fonts from
+[pimoroni/tufty2350](https://github.com/pimoroni/tufty2350) (MIT).

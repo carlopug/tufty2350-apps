@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentator Editor</title>
+<meta name="description" content="Editor visuale di comandi.json per l'app Presentator del Tufty 2350. Visual editor for the comandi.json of the Tufty 2350 Presentator app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E4E8EC;
+  --panel: #FFFFFF;
+  --ink: #141E2D;
+  --ink-soft: #4A5568;
+  --ink-faint: #8A94A3;
+  --line: #CDD3DA;
+  --field: #F5F7F9;
+  --signal: #FF7828;
+  --signal-ink: #7A2E00;
+  --ok: #1E8A4C;
+  --danger: #B42318;
+  --bezel: #1B2533;
+  --bezel-edge: #2C394B;
+  --key: #2F3D51;
+  --key-text: #E8EDF3;
+  --radius: 10px;
+  --font: "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+    --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FF8A45;
+    --signal-ink: #FFC49E; --ok: #5FD08E; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+    --key: #263345; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+  --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FF8A45;
+  --signal-ink: #FFC49E; --ok: #5FD08E; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+  --key: #263345; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font);
+  font-size: 15px; line-height: 1.45;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+  position: relative; padding-right: 108px;
+}
+.lang { position: absolute; top: 14px; right: 20px; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.lang-btn { border: 0; background: var(--field); color: var(--ink-soft); padding: 7px 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.lang-btn + .lang-btn { border-left: 1px solid var(--line); }
+.lang-btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.brand h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.source { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source .dirty { color: var(--signal-ink); background: color-mix(in srgb, var(--signal) 24%, transparent); padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  border: 1px solid var(--line); background: var(--field); border-radius: 8px;
+  padding: 7px 13px; cursor: pointer; font-weight: 500; font-size: 14px;
+}
+.btn:hover { border-color: var(--ink-faint); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.small { padding: 4px 9px; font-size: 13px; }
+.btn.danger { color: var(--danger); }
+
+/* ---------- layout ---------- */
+.work {
+  display: grid; grid-template-columns: minmax(200px, 250px) minmax(360px, 1fr) minmax(380px, 1.05fr);
+  gap: 18px; padding: 18px 20px 40px; align-items: start; max-width: 1500px; margin: 0 auto;
+}
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.pane h2 { font-size: 14px; font-weight: 600; margin: 0; padding: 12px 14px 8px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav h2 + .plist:empty::after { content: attr(data-empty); display: block; padding: 4px 10px 10px; font-size: 13px; color: var(--ink-faint); }
+
+/* lists */
+.plist { list-style: none; margin: 0; padding: 0 6px 6px; }
+.plist button {
+  width: 100%; display: grid; grid-template-columns: 10px 1fr; gap: 0 10px; align-items: center;
+  text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 8px; cursor: pointer;
+}
+.plist button:hover { background: var(--field); }
+.plist button[aria-current="true"] { background: var(--ink); color: var(--panel); }
+.plist .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); grid-row: span 2; }
+.plist .dot.err { background: var(--danger); }
+.plist .dot.warn { background: var(--signal); }
+.plist .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .nm.dim { font-weight: 500; font-style: italic; opacity: .75; }
+.plist .sub { font-size: 12px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.ptools + h2 { border-top: 1px solid var(--line); }
+.hint { font-size: 12.5px; color: var(--ink-faint); padding: 0 14px 12px; margin: 0; }
+
+/* form */
+.form { padding: 4px 16px 18px; container-type: inline-size; }
+fieldset { border: 0; margin: 0; padding: 14px 0 6px; border-bottom: 1px solid var(--line); min-width: 0; }
+fieldset:last-child { border-bottom: 0; }
+legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 6px; }
+legend .lg-sub { font-weight: 500; font-size: 12.5px; color: var(--ink-faint); margin-left: 8px; }
+.row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 10px; align-items: start; padding: 5px 0; }
+.row > label, .row > .lbl { padding-top: 5px; font-size: 13.5px; }
+.row .key { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+input[type="text"], input[type="number"], select, textarea {
+  background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-width: 0;
+}
+input[type="text"], textarea { width: 100%; }
+input.mono, textarea.mono { font-family: var(--mono); font-size: 13.5px; }
+textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+input[type="number"] { width: 100px; }
+.note { font-size: 12.5px; color: var(--ink-faint); flex-basis: 100%; margin: 0; }
+.note.err { color: var(--danger); }
+.note.warn { color: var(--signal-ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--field); padding: 6px 12px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.mode-note { font-size: 12.5px; color: var(--ink-faint); margin: 4px 0 2px; }
+
+/* steps */
+.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: step; }
+.step { display: grid; grid-template-columns: 26px minmax(0, 150px) minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--field) 60%, transparent); }
+.step::before { counter-increment: step; content: counter(step); font-family: var(--mono); font-size: 12px; color: var(--ink-faint); padding-top: 7px; text-align: right; }
+.step .ops { display: flex; gap: 4px; }
+.step .ops .btn { padding: 4px 7px; }
+.step .val { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@container (max-width: 470px) {
+  .step { grid-template-columns: 22px 1fr auto; }
+  .step .val { grid-column: 2 / span 2; }
+}
+
+/* key palette */
+.palette { margin-top: 10px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px 10px; }
+.palette p { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-faint); }
+.palette .pg { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; align-items: center; }
+.palette .pg span.lb { font-size: 11.5px; color: var(--ink-faint); width: 86px; flex: none; }
+.kchip { border: 1px solid var(--line); background: var(--field); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 12px; cursor: pointer; }
+.kchip:hover { border-color: var(--ink-faint); }
+.kchip.mod { border-color: color-mix(in srgb, var(--signal) 55%, var(--line)); }
+
+/* status box */
+.status { margin-top: 12px; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.status.err { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.status .st-main { font-weight: 600; }
+.status .st-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--ink-soft); }
+.compat b { font-weight: 600; }
+.compat .no { color: var(--danger); }
+.compat .yes { color: var(--ok); }
+.extra { display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12.5px; padding: 3px 0; }
+
+/* raw file */
+.rawbox textarea { min-height: 360px; font-family: var(--mono); font-size: 13px; white-space: pre; }
+.errbox { margin: 12px 0; padding: 10px 12px; border-radius: 8px; border-left: 3px solid var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); font-size: 14px; }
+
+/* device */
+.device-col { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; }
+.device-pane { padding: 16px; }
+.device {
+  background: var(--bezel); border-radius: 22px; padding: 18px 18px 12px;
+  border: 1px solid var(--bezel-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 10px; margin: 0 auto;
+  width: 100%; max-width: calc(320px * var(--zoom, 2) + 98px);
+}
+.screen-wrap { background: #000; padding: 4px; border-radius: 6px; line-height: 0; }
+canvas#screen { display: block; image-rendering: pixelated; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.side-keys { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.bottom-keys { grid-column: 1; display: flex; justify-content: space-around; padding-top: 2px; }
+.key-btn {
+  background: var(--key); color: var(--key-text); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-weight: 700; font-size: 13px;
+  display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+.key-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.key-btn[disabled] { opacity: .35; cursor: default; }
+.key-cap { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #8FA0B5; line-height: 1.2; }
+.opts { display: grid; gap: 8px; padding: 14px 2px 4px; font-size: 13.5px; }
+.opts label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.opts .note { flex-basis: 100%; }
+.view-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.facts { font-size: 13px; color: var(--ink-soft); padding: 8px 2px 0; margin: 0; }
+.warns { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.warns li { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--signal) 14%, transparent); color: var(--ink); border-left: 3px solid var(--signal); cursor: pointer; }
+.warns li.err { background: color-mix(in srgb, var(--danger) 11%, transparent); border-left-color: var(--danger); }
+.warns li:hover { filter: brightness(.97); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--panel);
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+.empty { padding: 30px 12px; text-align: center; color: var(--ink-soft); }
+footer { max-width: 1500px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--ink-faint); }
+footer p { margin: 4px 0; max-width: 95ch; }
+footer a { color: inherit; }
+
+@media (max-width: 1180px) {
+  .work { grid-template-columns: minmax(330px, 1fr) minmax(300px, .9fr); }
+  .work > .pane { grid-column: 1; }
+  .device-col { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 720px) {
+  .top { padding: 12px 16px; }
+  .brand { flex-basis: 100%; padding-right: 84px; }
+  .lang { top: 12px; right: 16px; }
+  .work { grid-template-columns: 1fr; padding: 12px 16px 30px; gap: 14px; }
+  .device-col {
+    order: -1; grid-column: 1; grid-row: auto; top: 0; z-index: 5; max-height: none; overflow: visible;
+    margin: -12px -16px 0; padding: 8px 16px; background: var(--paper);
+    border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px -10px rgba(0,0,0,.35);
+  }
+  .device-pane { padding: 0; border: 0; background: none; }
+  .device-col .device { max-width: calc(30vh * 4 / 3 + 56px); }
+  .device-col .opts, .device-col .facts { display: none; }
+  .device-col .warns { max-height: 4.6em; overflow-y: auto; margin-top: 6px; }
+  .row { grid-template-columns: 1fr; gap: 4px; }
+  .device { padding: 12px 10px 10px; gap: 8px; grid-template-columns: auto 30px; }
+  .key-btn { width: 30px; height: 30px; }
+  footer { padding: 0 16px 24px; }
+}
+@container (max-width: 430px) { .row { grid-template-columns: 1fr; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Presentator Editor</h1>
+    <span class="source" id="source"></span>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnOpenDir" data-i18n="btn.openDir" data-i18n-title="btn.openDir.t"></button>
+    <button class="btn" id="btnOpenFile" data-i18n="btn.openFile"></button>
+    <button class="btn" id="btnNew" data-i18n="btn.new" data-i18n-title="btn.new.t"></button>
+    <button class="btn primary" id="btnSave" title="Ctrl+S" data-i18n="btn.save"></button>
+    <button class="btn" id="btnDownload" data-i18n="btn.download"></button>
+  </div>
+  <div class="lang" role="group" data-i18n-aria="lang.group">
+    <button type="button" class="lang-btn" data-lang="it" lang="it" title="Italiano">IT</button>
+    <button type="button" class="lang-btn" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+  <input type="file" id="inFile" accept=".json,application/json" hidden>
+  <input type="file" id="inDir" webkitdirectory multiple hidden>
+</header>
+
+<main class="work" id="work">
+  <section class="pane nav" aria-labelledby="hGroups">
+    <h2 id="hGroups" data-i18n="groups"></h2>
+    <ul class="plist" id="glist" data-i18n-empty="groups.empty"></ul>
+    <div class="ptools">
+      <button class="btn small" id="gAdd" data-i18n="op.add"></button>
+      <button class="btn small" id="gDup" data-i18n="op.dup"></button>
+      <button class="btn small" id="gDel" data-i18n="op.del"></button>
+      <button class="btn small" id="gUp" data-i18n-aria="op.up">▲</button>
+      <button class="btn small" id="gDown" data-i18n-aria="op.down">▼</button>
+    </div>
+    <h2 id="hCmds"></h2>
+    <ul class="plist" id="clist" data-i18n-empty="cmds.empty"></ul>
+    <div class="ptools">
+      <button class="btn small" id="cAdd" data-i18n="op.add"></button>
+      <button class="btn small" id="cDup" data-i18n="op.dup"></button>
+      <button class="btn small" id="cDel" data-i18n="op.del"></button>
+      <button class="btn small" id="cUp" data-i18n-aria="op.up">▲</button>
+      <button class="btn small" id="cDown" data-i18n-aria="op.down">▼</button>
+    </div>
+    <p class="hint" data-i18n="nav.hint"></p>
+  </section>
+
+  <section class="pane">
+    <div class="form" id="form"></div>
+  </section>
+
+  <section class="device-col">
+    <div class="pane device-pane">
+      <div class="device">
+        <div class="screen-wrap"><canvas id="screen" width="320" height="240" role="img" data-i18n-aria="screen"></canvas></div>
+        <div class="side-keys">
+          <div class="key-cap"><button class="key-btn" id="kUp" data-i18n-aria="k.up">▲</button></div>
+          <div class="key-cap"><button class="key-btn" id="kDown" data-i18n-aria="k.down">▼</button></div>
+        </div>
+        <div class="bottom-keys">
+          <div class="key-cap"><button class="key-btn" id="kA" data-i18n-title="k.a">A</button></div>
+          <div class="key-cap"><button class="key-btn" id="kB" data-i18n-title="k.b">B</button></div>
+          <div class="key-cap"><button class="key-btn" id="kC" disabled>C</button></div>
+        </div>
+      </div>
+      <div class="opts">
+        <label><span data-i18n="opt.layout"></span>
+          <select id="optLayout"></select>
+          <span class="note" data-i18n="opt.layout.note"></span>
+        </label>
+        <label><span data-i18n="opt.keyLang"></span>
+          <select id="optKeyLang"><option value="en">English (groups, name, keys…)</option><option value="it">Italiano (gruppi, nome, tasti…)</option></select>
+        </label>
+        <div class="view-opts">
+          <label><span data-i18n="opt.zoom"></span>
+            <select id="optZoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
+          </label>
+          <button class="btn small" id="btnPng" data-i18n="btn.png"></button>
+        </div>
+      </div>
+      <p class="facts" id="facts"></p>
+      <ul class="warns" id="warns" aria-live="polite"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="foot.1"></p>
+  <p data-i18n-html="foot.2"></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// ======================================================================
+// Embedded data (inserted by build.py from apps/presentator)
+// ======================================================================
+const KB = {"layouts": {"it": {"a": [0, 4], "A": [2, 4], "b": [0, 5], "B": [2, 5], "c": [0, 6], "C": [2, 6], "d": [0, 7], "D": [2, 7], "e": [0, 8], "E": [2, 8], "f": [0, 9], "F": [2, 9], "g": [0, 10], "G": [2, 10], "h": [0, 11], "H": [2, 11], "i": [0, 12], "I": [2, 12], "j": [0, 13], "J": [2, 13], "k": [0, 14], "K": [2, 14], "l": [0, 15], "L": [2, 15], "m": [0, 16], "M": [2, 16], "n": [0, 17], "N": [2, 17], "o": [0, 18], "O": [2, 18], "p": [0, 19], "P": [2, 19], "q": [0, 20], "Q": [2, 20], "r": [0, 21], "R": [2, 21], "s": [0, 22], "S": [2, 22], "t": [0, 23], "T": [2, 23], "u": [0, 24], "U": [2, 24], "v": [0, 25], "V": [2, 25], "w": [0, 26], "W": [2, 26], "x": [0, 27], "X": [2, 27], "y": [0, 28], "Y": [2, 28], "z": [0, 29], "Z": [2, 29], "1": [0, 30], "!": [2, 30], "2": [0, 31], "\"": [2, 31], "3": [0, 32], "£": [2, 32], "4": [0, 33], "$": [2, 33], "5": [0, 34], "%": [2, 34], "6": [0, 35], "&": [2, 35], "7": [0, 36], "/": [2, 36], "8": [0, 37], "(": [2, 37], "9": [0, 38], ")": [2, 38], "0": [0, 39], "=": [2, 39], "'": [0, 45], "?": [2, 45], "ì": [0, 46], "^": [2, 46], "è": [0, 47], "é": [2, 47], "[": [64, 47], "{": [66, 47], "+": [0, 48], "*": [2, 48], "]": [64, 48], "}": [66, 48], "ò": [0, 51], "ç": [2, 51], "@": [64, 51], "à": [0, 52], "°": [2, 52], "#": [64, 52], "ù": [0, 49], "§": [2, 49], "\\": [0, 53], "|": [2, 53], "<": [0, 100], ">": [2, 100], ",": [0, 54], ";": [2, 54], ".": [0, 55], ":": [2, 55], "-": [0, 56], "_": [2, 56], "€": [64, 8], " ": [0, 44], "\n": [0, 40], "\t": [0, 43]}, "us": {"a": [0, 4], "A": [2, 4], "b": [0, 5], "B": [2, 5], "c": [0, 6], "C": [2, 6], "d": [0, 7], "D": [2, 7], "e": [0, 8], "E": [2, 8], "f": [0, 9], "F": [2, 9], "g": [0, 10], "G": [2, 10], "h": [0, 11], "H": [2, 11], "i": [0, 12], "I": [2, 12], "j": [0, 13], "J": [2, 13], "k": [0, 14], "K": [2, 14], "l": [0, 15], "L": [2, 15], "m": [0, 16], "M": [2, 16], "n": [0, 17], "N": [2, 17], "o": [0, 18], "O": [2, 18], "p": [0, 19], "P": [2, 19], "q": [0, 20], "Q": [2, 20], "r": [0, 21], "R": [2, 21], "s": [0, 22], "S": [2, 22], "t": [0, 23], "T": [2, 23], "u": [0, 24], "U": [2, 24], "v": [0, 25], "V": [2, 25], "w": [0, 26], "W": [2, 26], "x": [0, 27], "X": [2, 27], "y": [0, 28], "Y": [2, 28], "z": [0, 29], "Z": [2, 29], "1": [0, 30], "!": [2, 30], "2": [0, 31], "@": [2, 31], "3": [0, 32], "#": [2, 32], "4": [0, 33], "$": [2, 33], "5": [0, 34], "%": [2, 34], "6": [0, 35], "^": [2, 35], "7": [0, 36], "&": [2, 36], "8": [0, 37], "*": [2, 37], "9": [0, 38], "(": [2, 38], "0": [0, 39], ")": [2, 39], "-": [0, 45], "_": [2, 45], "=": [0, 46], "+": [2, 46], "[": [0, 47], "{": [2, 47], "]": [0, 48], "}": [2, 48], "\\": [0, 49], "|": [2, 49], ";": [0, 51], ":": [2, 51], "'": [0, 52], "\"": [2, 52], "`": [0, 53], "~": [2, 53], ",": [0, 54], "<": [2, 54], ".": [0, 55], ">": [2, 55], "/": [0, 56], "?": [2, 56], " ": [0, 44], "\n": [0, 40], "\t": [0, 43]}, "uk": {"a": [0, 4], "A": [2, 4], "b": [0, 5], "B": [2, 5], "c": [0, 6], "C": [2, 6], "d": [0, 7], "D": [2, 7], "e": [0, 8], "E": [2, 8], "f": [0, 9], "F": [2, 9], "g": [0, 10], "G": [2, 10], "h": [0, 11], "H": [2, 11], "i": [0, 12], "I": [2, 12], "j": [0, 13], "J": [2, 13], "k": [0, 14], "K": [2, 14], "l": [0, 15], "L": [2, 15], "m": [0, 16], "M": [2, 16], "n": [0, 17], "N": [2, 17], "o": [0, 18], "O": [2, 18], "p": [0, 19], "P": [2, 19], "q": [0, 20], "Q": [2, 20], "r": [0, 21], "R": [2, 21], "s": [0, 22], "S": [2, 22], "t": [0, 23], "T": [2, 23], "u": [0, 24], "U": [2, 24], "v": [0, 25], "V": [2, 25], "w": [0, 26], "W": [2, 26], "x": [0, 27], "X": [2, 27], "y": [0, 28], "Y": [2, 28], "z": [0, 29], "Z": [2, 29], "1": [0, 30], "!": [2, 30], "2": [0, 31], "\"": [2, 31], "3": [0, 32], "£": [2, 32], "4": [0, 33], "$": [2, 33], "5": [0, 34], "%": [2, 34], "6": [0, 35], "^": [2, 35], "7": [0, 36], "&": [2, 36], "8": [0, 37], "*": [2, 37], "9": [0, 38], "(": [2, 38], "0": [0, 39], ")": [2, 39], "-": [0, 45], "_": [2, 45], "=": [0, 46], "+": [2, 46], "[": [0, 47], "{": [2, 47], "]": [0, 48], "}": [2, 48], "#": [0, 50], "~": [2, 50], ";": [0, 51], ":": [2, 51], "'": [0, 52], "@": [2, 52], "`": [0, 53], "¬": [2, 53], "¦": [64, 53], "\\": [0, 100], "|": [2, 100], ",": [0, 54], "<": [2, 54], ".": [0, 55], ">": [2, 55], "/": [0, 56], "?": [2, 56], "€": [64, 33], "á": [64, 4], "Á": [66, 4], "é": [64, 8], "É": [66, 8], "í": [64, 12], "Í": [66, 12], "ó": [64, 18], "Ó": [66, 18], "ú": [64, 24], "Ú": [66, 24], " ": [0, 44], "\n": [0, 40], "\t": [0, 43]}}, "layoutOrder": ["it", "us", "uk"], "named": {"INVIO": 40, "ENTER": 40, "ESC": 41, "BACKSPACE": 42, "TAB": 43, "SPAZIO": 44, "SPACE": 44, "STAMP": 70, "PRINTSCREEN": 70, "INS": 73, "INSERT": 73, "INIZIO": 74, "HOME": 74, "PAGSU": 75, "PGUP": 75, "CANC": 76, "DEL": 76, "DELETE": 76, "FINE": 77, "END": 77, "PAGGIU": 78, "PGDN": 78, "DESTRA": 79, "RIGHT": 79, "SINISTRA": 80, "LEFT": 80, "GIU": 81, "DOWN": 81, "SU": 82, "UP": 82, "MENU": 101, "F1": 58, "F2": 59, "F3": 60, "F4": 61, "F5": 62, "F6": 63, "F7": 64, "F8": 65, "F9": 66, "F10": 67, "F11": 68, "F12": 69}, "media": {"VOLSU": 233, "VOLUP": 233, "VOLGIU": 234, "VOLDOWN": 234, "MUTO": 226, "MUTE": 226, "PLAY": 205, "TRACCIASUCC": 181, "NEXTTRACK": 181, "TRACCIAPREC": 182, "PREVTRACK": 182}, "modifiers": {"CTRL": 1, "CONTROL": 1, "SHIFT": 2, "MAIUSC": 2, "ALT": 4, "WIN": 8, "GUI": 8, "ALTGR": 64}, "plus": ["PIU", "PLUS"], "aliases": {"groups": "gruppi", "commands": "comandi", "name": "nome", "open": "apri", "wait": "attesa", "text": "testo", "keys": "tasti", "steps": "passi", "pause": "pausa"}, "maxPayload": 6000, "openWait": 1000};
+const BADGE_LANG = {"en": {"_name": "English", "title_menu": "PRESENTATOR", "title_pres": "PRESENTATION", "title_groups": "SEND COMMANDS", "title_items": "COMMANDS > %s", "title_settings": "SETTINGS", "menu_pres": "Presentation", "menu_cmds": "Send commands", "menu_settings": "Language and keyboard", "set_language": "Language", "set_layout": "PC keyboard", "set_hint_language": "Language of the badge texts", "set_hint_layout": "Keyboard layout of the PC with the dongle", "lay_it": "Italian (IT)", "lay_us": "US English", "lay_uk": "UK English", "key_missing": "Key missing: copy chiave.txt", "key_invalid": "chiave.txt is not valid", "cmds_missing": "comandi.json missing", "cmds_too_big": "comandi.json too big", "st_waiting": "Waiting for the dongle...", "st_session": "Dongle connected, starting session...", "st_version": "Different dongle version (v%d)", "st_wrong_key": "Key differs from the dongle", "st_usb": "Dongle OK, PC USB not ready", "st_ready": "Dongle ready", "busy": "Dongle busy", "wait_cmd": "Wait for the command to finish", "item_invalid": "Invalid entry, see comandi.json", "cancelled": "Cancelled", "disconnected": "Dongle disconnected", "no_answer": "No answer from the dongle", "error_code": "Error 0x%02x", "reloaded": "File reloaded", "still_errors": "Still errors", "saved": "Saved", "pa_next": "Next", "pa_prev": "Previous", "pa_start": "Start (F5)", "pa_start_here": "Start here", "pa_end": "End (Esc)", "pa_black": "Black screen", "batt_charging": "charging", "btn_updown": "UP/DOWN", "btn_up": "UP", "btn_down": "DOWN", "lg_choose": "Choose", "lg_open": "Open", "lg_exit": "Exit app", "lg_back": "Back", "lg_next": "Next", "lg_black": "Black", "lg_here": "From here", "lg_menu": "Menu", "lg_start": "Start", "lg_end": "End", "lg_reload": "Reload", "lg_scroll": "Scroll", "lg_open_group": "Open group", "lg_cancel": "Cancel", "lg_send": "Send to PC", "lg_groups": "Groups", "lg_change": "Change", "lg_hold": "hold: %s", "slide": "SLIDE", "time": "TIME", "black_title": "BLACK SCREEN", "black_hint": "press B to restore", "cmds_error_title": "Error in comandi.json", "cmds_error_hint": "Fix the file in Disk Mode", "item_error": "Error: %s", "ph_send": "Sending to the dongle...", "ph_run": "Typing on the PC...", "ph_cancel": "Cancelling...", "es_00": "Done", "es_01": "Running...", "es_02": "Cancelled", "es_10": "Invalid message", "es_11": "Invalid signature", "es_12": "Repeated message", "es_13": "Command too long", "es_14": "Dongle busy", "es_15": "PC USB not ready", "es_16": "Invalid command", "es_17": "Session not started", "ds_url": "Opens %s", "ds_open": "Starts %s", "ds_open_text": "Starts %s and types a text", "ds_keys": "Keys: %s", "ds_text": "Types: %s", "ds_steps": "Macro of %d steps", "ce_char": "character not on this keyboard: %s", "ce_combo": "invalid combination: %s", "ce_mod": "unknown modifier: %s", "ce_media_mod": "%s cannot be combined with modifiers", "ce_key": "unknown key: %s", "ce_nokeys": "no keys given", "ce_text": "'%s' must be a text", "ce_obj": "a command must be an object {...}", "ce_field": "unknown field: %s", "ce_steps_alone": "'steps' cannot be combined with other fields", "ce_wait": "'wait' must be a number of ms", "ce_empty": "missing url, open, text, keys or steps", "ce_steps_list": "'steps' must be a non-empty list", "ce_step_pair": "step %d: needs [type, value]", "ce_step_pause": "step %d: the pause is in ms", "ce_step_value": "step %d: missing value", "ce_step_type": "step %d: unknown type %s", "ce_too_long": "too long", "cj_invalid": "invalid JSON", "cj_no_groups": "missing the \"groups\" list", "cj_group_no_cmds": "group %d: missing the \"commands\" list", "cj_group_name": "Group %d", "cj_cmd_name": "Command %d", "cj_no_group": "no group defined", "cj_line": "JSON, line %d: %s", "jp_trunc": "file truncated", "jp_expected": "expected '%s'", "jp_extra_comma": "extra comma", "jp_comma_brace": "missing a comma or '}'", "jp_comma_bracket": "missing a comma or ']'", "jp_value": "invalid value (texts go in \"quotes\")", "jp_string": "expected a text in \"quotes\"", "jp_unclosed_nl": "unclosed text (use \\n for a new line)", "jp_unclosed": "unclosed text", "jp_after": "text after the end"}, "it": {"_name": "Italiano", "title_menu": "PRESENTATOR", "title_pres": "PRESENTAZIONE", "title_groups": "INVIA COMANDI", "title_items": "COMANDI > %s", "title_settings": "IMPOSTAZIONI", "menu_pres": "Gestisci presentazione", "menu_cmds": "Invia comandi", "menu_settings": "Lingua e tastiera", "set_language": "Lingua", "set_layout": "Tastiera del PC", "set_hint_language": "Lingua dei testi del badge", "set_hint_layout": "Layout della tastiera del PC con il dongle", "lay_it": "Italiana (IT)", "lay_us": "Inglese US", "lay_uk": "Inglese UK", "key_missing": "Chiave mancante: copia chiave.txt", "key_invalid": "chiave.txt non valida", "cmds_missing": "comandi.json mancante", "cmds_too_big": "comandi.json troppo grande", "st_waiting": "In attesa del dongle...", "st_session": "Dongle collegato, avvio sessione...", "st_version": "Versione dongle diversa (v%d)", "st_wrong_key": "Chiave diversa dal dongle", "st_usb": "Dongle OK, USB del PC non pronta", "st_ready": "Dongle pronto", "busy": "Dongle occupato", "wait_cmd": "Attendi la fine del comando", "item_invalid": "Voce non valida, vedi comandi.json", "cancelled": "Annullato", "disconnected": "Dongle scollegato", "no_answer": "Nessuna risposta dal dongle", "error_code": "Errore 0x%02x", "reloaded": "File ricaricato", "still_errors": "Ancora errori", "saved": "Salvato", "pa_next": "Avanti", "pa_prev": "Indietro", "pa_start": "Avvio (F5)", "pa_start_here": "Avvio da qui", "pa_end": "Fine (Esc)", "pa_black": "Schermo nero", "batt_charging": "carica", "btn_updown": "SU/GIÙ", "btn_up": "SU", "btn_down": "GIÙ", "lg_choose": "Scegli", "lg_open": "Apri", "lg_exit": "Esci app", "lg_back": "Indietro", "lg_next": "Avanti", "lg_black": "Nero", "lg_here": "Da qui", "lg_menu": "Menu", "lg_start": "Avvia", "lg_end": "Fine", "lg_reload": "Ricarica", "lg_scroll": "Scorri", "lg_open_group": "Apri gruppo", "lg_cancel": "Annulla", "lg_send": "Invia al PC", "lg_groups": "Gruppi", "lg_change": "Cambia", "lg_hold": "tieni: %s", "slide": "SLIDE", "time": "TEMPO", "black_title": "SCHERMO NERO", "black_hint": "premi B per ripristinare", "cmds_error_title": "Errore in comandi.json", "cmds_error_hint": "Correggi il file in Disk Mode", "item_error": "Errore: %s", "ph_send": "Invio al dongle...", "ph_run": "Scrittura sul PC...", "ph_cancel": "Annullamento...", "es_00": "Fatto", "es_01": "In corso...", "es_02": "Annullato", "es_10": "Messaggio non valido", "es_11": "Firma non valida", "es_12": "Messaggio ripetuto", "es_13": "Comando troppo lungo", "es_14": "Dongle occupato", "es_15": "USB del PC non pronta", "es_16": "Comando non valido", "es_17": "Sessione non avviata", "ds_url": "Apre %s", "ds_open": "Avvia %s", "ds_open_text": "Avvia %s e scrive un testo", "ds_keys": "Tasti: %s", "ds_text": "Scrive: %s", "ds_steps": "Macro di %d passi", "ce_char": "carattere non presente su questa tastiera: %s", "ce_combo": "combinazione non valida: %s", "ce_mod": "modificatore sconosciuto: %s", "ce_media_mod": "%s non va con i modificatori", "ce_key": "tasto sconosciuto: %s", "ce_nokeys": "nessun tasto indicato", "ce_text": "'%s' deve essere un testo", "ce_obj": "il comando deve essere un oggetto {...}", "ce_field": "campo sconosciuto: %s", "ce_steps_alone": "'passi' non va insieme ad altri campi", "ce_wait": "'attesa' deve essere un numero di ms", "ce_empty": "manca url, apri, testo, tasti o passi", "ce_steps_list": "'passi' deve essere una lista non vuota", "ce_step_pair": "passo %d: serve [tipo, valore]", "ce_step_pause": "passo %d: la pausa è in ms", "ce_step_value": "passo %d: valore mancante", "ce_step_type": "passo %d: tipo sconosciuto %s", "ce_too_long": "troppo lungo", "cj_invalid": "JSON non valido", "cj_no_groups": "manca la lista \"gruppi\"", "cj_group_no_cmds": "gruppo %d: manca la lista \"comandi\"", "cj_group_name": "Gruppo %d", "cj_cmd_name": "Comando %d", "cj_no_group": "nessun gruppo definito", "cj_line": "JSON, riga %d: %s", "jp_trunc": "file troncato", "jp_expected": "atteso '%s'", "jp_extra_comma": "virgola di troppo", "jp_comma_brace": "manca una virgola o '}'", "jp_comma_bracket": "manca una virgola o ']'", "jp_value": "valore non valido (testi tra \"virgolette\")", "jp_string": "atteso un testo tra \"virgolette\"", "jp_unclosed_nl": "testo non chiuso (per andare a capo usa \\n)", "jp_unclosed": "testo non chiuso", "jp_after": "testo dopo la fine"}};
+const EXAMPLES = {"en": {"groups": [{"name": "Websites", "commands": [{"name": "Pimoroni", "url": "https://shop.pimoroni.com"}, {"name": "Badgeware", "url": "https://badgewa.re"}, {"name": "YouTube", "url": "https://www.youtube.com"}]}, {"name": "Texts", "commands": [{"name": "Notepad: greeting", "open": "notepad", "text": "Good morning everyone!\nToday: electronics and programming."}, {"name": "Email signature", "text": "Alex Example\nExample Makerspace"}, {"name": "Character test", "open": "notepad", "text": "abc ABC 123 !\"#$%&'()*+,-./:;<=>?@[\\]^_{|}\n"}]}, {"name": "Shortcuts", "commands": [{"name": "Show desktop", "keys": "WIN+D"}, {"name": "File Explorer", "keys": "WIN+E"}, {"name": "Lock PC", "keys": "WIN+L"}, {"name": "Calculator", "steps": [["keys", "WIN+R"], ["pause", 500], ["text", "calc"], ["keys", "ENTER"]]}, {"name": "Volume up", "keys": "VOLUP VOLUP VOLUP"}, {"name": "Volume down", "keys": "VOLDOWN VOLDOWN VOLDOWN"}, {"name": "Mute", "keys": "MUTE"}]}]}, "it": {"gruppi": [{"nome": "Siti", "comandi": [{"nome": "Pimoroni", "url": "https://shop.pimoroni.com"}, {"nome": "Google", "url": "https://www.google.it"}, {"nome": "YouTube", "url": "https://www.youtube.com"}]}, {"nome": "Testi", "comandi": [{"nome": "Blocco note: saluto", "apri": "notepad", "testo": "Buongiorno a tutti!\nOggi parliamo di elettronica e programmazione."}, {"nome": "Firma email", "testo": "Alex Example\nExample Makerspace"}, {"nome": "Prova caratteri", "apri": "notepad", "testo": "àèéìòù @ # [ ] { } € £ ° § \\ | < > ' ? ^ * + - _ = / ( ) ! % & ; : , .\n"}]}, {"nome": "Scorciatoie", "comandi": [{"nome": "Mostra desktop", "tasti": "WIN+D"}, {"nome": "Esplora file", "tasti": "WIN+E"}, {"nome": "Blocca PC", "tasti": "WIN+L"}, {"nome": "Calcolatrice", "passi": [["tasti", "WIN+R"], ["pausa", 500], ["testo", "calc"], ["tasti", "INVIO"]]}, {"nome": "Volume su", "tasti": "VOLSU VOLSU VOLSU"}, {"nome": "Volume giu'", "tasti": "VOLGIU VOLGIU VOLGIU"}, {"nome": "Muto", "tasti": "MUTO"}]}]}};
+const FONT_DATA = {"nope": "cHBmIQAAAAABGwALAA1Ob3BlIDgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAACEABAAAACIABgAAACMACAAAACQABwAAACUACgAAACYACAAAACcABAAAACgABQAAACkABQAAACoABgAAACsABQAAACwABAAAAC0ABQAAAC4ABAAAAC8ABQAAADAABwAAADEABwAAADIABwAAADMABwAAADQABwAAADUABwAAADYABwAAADcABwAAADgABwAAADkABwAAADoAAwAAADsABAAAADwABQAAAD0ABQAAAD4ABQAAAD8ABwAAAEAACgAAAEEABwAAAEIABwAAAEMABgAAAEQABwAAAEUABgAAAEYABgAAAEcABwAAAEgABwAAAEkABQAAAEoABQAAAEsABwAAAEwABgAAAE0ACAAAAE4ABwAAAE8ABwAAAFAABwAAAFEABwAAAFIABwAAAFMABwAAAFQABwAAAFUABwAAAFYACAAAAFcACAAAAFgABwAAAFkABwAAAFoABgAAAFsABQAAAFwABQAAAF0ABQAAAF4ABgAAAF8ABgAAAGAABAAAAGEABwAAAGIABwAAAGMABgAAAGQABwAAAGUABwAAAGYABgAAAGcABwAAAGgABwAAAGkABAAAAGoABAAAAGsABwAAAGwABAAAAG0ACQAAAG4ABwAAAG8ABwAAAHAABwAAAHEABwAAAHIABgAAAHMABwAAAHQABQAAAHUABwAAAHYABwAAAHcACAAAAHgABwAAAHkABwAAAHoABgAAAHsABgAAAHwAAwAAAH0ABgAAAH4ABwAAAKEAAwAAAKIABwAAAKMABwAAAKkACgAAAKsACAAAAK4ACgAAALAABQAAALcAAwAAALsACAAAAL8ABwAAAMAABwAAAMEABwAAAMIABwAAAMMABwAAAMQABwAAAMUABwAAAMYACAAAAMcABgAAAMgABgAAAMkABgAAAMoABgAAAMsABgAAAMwABQAAAM0ABQAAAM4ABQAAAM8ABQAAANAACAAAANEABwAAANIABwAAANMABwAAANQABwAAANUABwAAANYABwAAANgABwAAANkABwAAANoABwAAANsABwAAANwABwAAAN0ABwAAAN4ABwAAAN8ABwAAAOAABwAAAOEABwAAAOIABwAAAOMABwAAAOQABwAAAOUABwAAAOYACQAAAOcABgAAAOgABwAAAOkABwAAAOoABwAAAOsABwAAAOwABAAAAO0ABAAAAO4ABQAAAO8ABQAAAPAABwAAAPEABwAAAPIABwAAAPMABwAAAPQABwAAAPUABwAAAPYABwAAAPgABwAAAPkABwAAAPoABwAAAPsABwAAAPwABwAAAP0ABwAAAP4ABwAAAP8ABwAAAQQABwAAAQUABwAAAQYABgAAAQcABgAAARgABgAAARkABwAAAR4ABwAAAR8ABwAAATAABQAAATEABAAAAUEABwAAAUIABgAAAUMABwAAAUQABwAAAVAABwAAAVEABwAAAVIACAAAAVMACQAAAVoABwAAAVsABwAAAV4ABwAAAV8ABwAAAXAABwAAAXEABwAAAXgABwAAAXkABgAAAXoABgAAAXsABgAAAXwABgAABAEABgAABAQABwAABAYABQAABAcABQAABBAABwAABBEABwAABBIABwAABBMABwAABBQACQAABBUABgAABBYACAAABBcABwAABBgABwAABBkABwAABBoABwAABBsACAAABBwACAAABB0ABwAABB4ABwAABB8ABwAABCAABwAABCEABgAABCIABwAABCMABwAABCQACQAABCUABwAABCYACAAABCcABwAABCgACAAABCkACQAABCoABwAABCsACAAABCwABwAABC0ABwAABC4ACQAABC8ABwAABDAABwAABDEABwAABDIABwAABDMABwAABDQACAAABDUABwAABDYACAAABDcABwAABDgABwAABDkABwAABDoABwAABDsACAAABDwACAAABD0ABwAABD4ABwAABD8ABwAABEAABwAABEEABgAABEIABwAABEMABwAABEQACQAABEUABwAABEYACAAABEcABwAABEgACAAABEkACQAABEoABwAABEsACAAABEwABwAABE0ABwAABE4ACQAABE8ABwAABFEABwAABFQABwAABFYABAAABFcABQAABJAABwAABJEABwAAHp4ABwAAIBgAAwAAIBkAAwAAIBoAAwAAIBwABgAAIB0ABgAAIB4ABgAAICIABAAAICYACgAAIDkABQAAIDoABQAAIKwACAAAISIABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAwADAAMAAwADAAAAAwAAAAAAAAAAAAAABsAGwASAAAAAAAAAAAAAAAAAAAAAAAAAAAADYANgB/ADYANgB/ADYANgAAAAAAAAAAAAgAPABoAGgAPAAWABYAFgB8ABAAAAAAAAAAAAAwAFmAMwAGAAwAGYAywAGAAAAAAAAAAAAAADwAZgBmADAAPwBmAGYAOwAAAAAAAAAAAAAAMAAwACAAAAAAAAAAAAAAAAAAAAAAAAAAGAAwAGAAYABgAGAAYABgADAAGAAAAAAAAABgADAAGAAYABgAGAAYABgAMABgAAAAAAAAAAAAAAAQAHwAOAB8ABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAHgAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMABgAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAYABgAEAAwADAAMABgAGAAYAAAAAAAAAAAAAAAPABmAGYAZgBmAGYAZgA8AAAAAAAAAAAAAAAYAHgAGAAYABgAGAAYAH4AAAAAAAAAAAAAAHwABgAGADwAYABgAGAAfgAAAAAAAAAAAAAAfAAGAAYAPAAGAAYABgB8AAAAAAAAAAAAAAAcABwAPAAsAGwAfgAMAAwAAAAAAAAAAAAAAHwAYABgAHwABgAGAAYAfAAAAAAAAAAAAAAAPABgAGAAfABmAGYAZgA8AAAAAAAAAAAAAAB+AAYADAAMAAwAGAAYABgAAAAAAAAAAAAAADwAZgBmADwAZgBmAGYAPAAAAAAAAAAAAAAAPABmAGYAZgA+AAYABgA8AAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAMABgAAAAAAAAAAAAAAAAABgAMABgADAAGAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAeAAAAAAAAAAAAAAAAAAAAAAAAABgADAAGAAwAGAAAAAAAAAAAAAAAAAAPABmAAYADAAYABgAAAAYAAAAAAAAAAAAAAAfgDDAYMBjwGbAZsBjgGAAMAAfAAAAAAAAADwAZgBmAGYAfgBmAGYAZgAAAAAAAAAAAAAAfABmAGYAfABmAGYAZgB8AAAAAAAAAAAAAAA8AGAAYABgAGAAYABgADwAAAAAAAAAAAAAAHwAZgBmAGYAZgBmAGYAfAAAAAAAAAAAAAAAfABgAGAAeABgAGAAYAB8AAAAAAAAAAAAAAB8AGAAYAB4AGAAYABgAGAAAAAAAAAAAAAAADwAYABgAG4AZgBmAGYAPAAAAAAAAAAAAAAAZgBmAGYAfgBmAGYAZgBmAAAAAAAAAAAAAAB4ADAAMAAwADAAMAAwAHgAAAAAAAAAAAAAADgAGAAYABgAGAAYABgAcAAAAAAAAAAAAAAAZgBsAHgAcABwAHgAbABmAAAAAAAAAAAAAABgAGAAYABgAGAAYABgAHwAAAAAAAAAAAAAAGMAdwB/AGsAYwBjAGMAYwAAAAAAAAAAAAAARgBmAHYAfgBuAGYAZgBmAAAAAAAAAAAAAAA8AGYAZgBmAGYAZgBmADwAAAAAAAAAAAAAAHwAZgBmAGYAfABgAGAAYAAAAAAAAAAAAAAAPABmAGYAZgBmAGYAbgA8AAYAAAAAAAAAAAB8AGYAZgBmAHwAeABsAGYAAAAAAAAAAAAAADwAYABgADwABgAGAAYAfAAAAAAAAAAAAAAAfgAYABgAGAAYABgAGAAYAAAAAAAAAAAAAABmAGYAZgBmAGYAZgBmADwAAAAAAAAAAAAAAGMAYwBjADYANgA2ABwAHAAAAAAAAAAAAAAAYwBjAGMAYwBrAH8AdwBjAAAAAAAAAAAAAABmAGYAPAAYABgAPABmAGYAAAAAAAAAAAAAAGYAZgBmAGYAPAAYABgAGAAAAAAAAAAAAAAAfAAMABgAGAAwADAAYAB8AAAAAAAAAAAAeABgAGAAYABgAGAAYABgAGAAeAAAAAAAAABgAGAAYAAwADAAMAAQABgAGAAAAAAAAAAAAHgAGAAYABgAGAAYABgAGAAYAHgAAAAAAAAAAAAQADgAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAAAAAAAAYAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwABgAGAD4AZgBmAD4AAAAAAAAAAABgAGAAfABmAGYAZgBmAGYAfAAAAAAAAAAAAAAAAAA8AGAAYABgAGAAYAA8AAAAAAAAAAAABgAGAD4AZgBmAGYAZgBmAD4AAAAAAAAAAAAAAAAAPABmAGYAfgBgAGAAPAAAAAAAAAAAABwAMAAwAHwAMAAwADAAMAAwAAAAAAAAAAAAAAAAAD4AZgBmAGYAPAA+AGYAZgB8AAAAAABgAGAAfABmAGYAZgBmAGYAZgAAAAAAAAAAADAAAABwADAAMAAwADAAMAAwAAAAAAAAAAAAMAAAAHAAMAAwADAAMAAwADAAMABgAAAAAABgAGAAZgBsAHgAcAB4AGwAZgAAAAAAAAAAAHAAMAAwADAAMAAwADAAMAAwAAAAAAAAAAAAAAAAAH8AbYBtgG2AbYBtgG2AAAAAAAAAAAAAAAAAfABmAGYAZgBmAGYAZgAAAAAAAAAAAAAAAAA8AGYAZgBmAGYAZgA8AAAAAAAAAAAAAAAAAHwAZgBmAGYAZgBmAHwAYABgAAAAAAAAAAAAPgBmAGYAZgBmAGYAPgAGAAYAAAAAAAAAAABsAHwAYABgAGAAYABgAAAAAAAAAAAAAAAAADwAYABgADwABgAGAHwAAAAAAAAAAAAAAGAAeABgAGAAYABgAGAAOAAAAAAAAAAAAAAAAABmAGYAZgBmAGYAZgA8AAAAAAAAAAAAAAAAAGYAZgBmADwAPAAYABgAAAAAAAAAAAAAAAAAYwBjAGMAawB/AHcAYwAAAAAAAAAAAAAAAABmAGYAPAAYADwAZgBmAAAAAAAAAAAAAAAAAGYAZgBmAGYAPgAGAAwAOAAAAAAAAAAAAAAAfAAMABgAGAAwADAAfAAAAAAAAAAAAAwAGAAYABgAcAAYABgAGAAYAAwAAAAAAAAAYABgAGAAYABgAGAAYABgAGAAYAAAAAAAAABgADAAMAAwABwAMAAwADAAMABgAAAAAAAAAAAAAAAAAAAAMgB+AEwAAAAAAAAAAAAAAAAAAAAAAGAAAABgAGAAYABgAGAAYAAAAAAAAAAAAAgAPABqAGgAaABqADwACAAAAAAAAAAAAAAAHAA2ADAAMAB4ADAAMAB+AAAAAAAAAAAAAAAfADGAbsBqwGjAbsAxgB8AAAAAAAAAAAAAAAAAAAAAABsANgBsADYAGwAAAAAAAAAAAAAAHwAxgG7AasBswGrAMYAfAAAAAAAAAAAAAAAwAGgAaAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbAA2ABsANgBsAAAAAAAAAAAAAAAAABgAAAAYABgAMABgAGYAPAAAADAAGAAAADwAZgBmAGYAfgBmAGYAZgAAAAAADAAYAAAAPABmAGYAZgB+AGYAZgBmAAAAAAAYACwAAAA8AGYAZgBmAH4AZgBmAGYAAAAAADYAXAAAADwAZgBmAGYAfgBmAGYAZgAAAAAALAAsAAAAPABmAGYAZgB+AGYAZgBmAAAAAAAYACwAGAA8AGYAZgBmAH4AZgBmAGYAAAAAAAAAAAAAAB8AHAAcAD4ALAB8AGwAbwAAAAAAAAAAAAAAPABgAGAAYABgAGAAYAA8AAgAGABgADAAAAB8AGAAYAB4AGAAYABgAHwAAAAAAAwAGAAAAHwAYABgAHgAYABgAGAAfAAAAAAAGAAsAAAAfABgAGAAeABgAGAAYAB8AAAAAAAsACwAAAB8AGAAYAB4AGAAYABgAHwAAAAAAGAAMAAAAHgAMAAwADAAMAAwADAAeAAAAAAAGAAwAAAAeAAwADAAMAAwADAAMAB4AAAAAAAwAFgAAAB4ADAAMAAwADAAMAAwAHgAAAAAAFgAWAAAAHgAMAAwADAAMAAwADAAeAAAAAAAAAAAAAAAPgAzADMAMwB7ADMAMwA+AAAAAAA2AFwAAABGAGYAdgB+AG4AZgBmAGYAAAAAADAAGAAAADwAZgBmAGYAZgBmAGYAPAAAAAAADAAYAAAAPABmAGYAZgBmAGYAZgA8AAAAAAAYACwAAAA8AGYAZgBmAGYAZgBmADwAAAAAADYAXAAAADwAZgBmAGYAZgBmAGYAPAAAAAAALAAsAAAAPABmAGYAZgBmAGYAZgA8AAAAAAAAAAAABAA8AGYAbgBuAHYAdgBmADwAIAAAADAAGAAAAGYAZgBmAGYAZgBmAGYAPAAAAAAADAAYAAAAZgBmAGYAZgBmAGYAZgA8AAAAAAAYACwAAABmAGYAZgBmAGYAZgBmADwAAAAAACwALAAAAGYAZgBmAGYAZgBmAGYAPAAAAAAADAAYAAAAZgBmAGYAZgA8ABgAGAAYAAAAAAAAAAAAAABgAHwAZgBmAGYAZgB8AGAAAAAAAAAAAAAAADwAZgBmAGQAbABmAGYAbAAAAAAAAAAwABgAAAA8AAYABgA+AGYAZgA+AAAAAAAAAAwAGAAAADwABgAGAD4AZgBmAD4AAAAAAAAAGAAsAAAAPAAGAAYAPgBmAGYAPgAAAAAAAAA2AFwAAAA8AAYABgA+AGYAZgA+AAAAAAAAACwALAAAADwABgAGAD4AZgBmAD4AAAAAABgALAAYAAAAPAAGAAYAPgBmAGYAPgAAAAAAAAAAAAAAAAA7AA2ADYA/gGwAbAA/AAAAAAAAAAAAAAAAADwAYABgAGAAYABgADwACAAYAAAAMAAYAAAAPABmAGYAfgBgAGAAPAAAAAAAAAAMABgAAAA8AGYAZgB+AGAAYAA8AAAAAAAAABgALAAAADwAZgBmAH4AYABgADwAAAAAAAAALAAsAAAAPABmAGYAfgBgAGAAPAAAAAAAAABgADAAAABwADAAMAAwADAAMAAwAAAAAAAAADAAYAAAAHAAMAAwADAAMAAwADAAAAAAAAAAMABYAAAAOAAYABgAGAAYABgAGAAAAAAAAABYAFgAAAA4ABgAGAAYABgAGAAYAAAAAAAAAAAAOAAOAAQANgBuAGYAZgBmADwAAAAAAAAANgBcAAAAfABmAGYAZgBmAGYAZgAAAAAAAAAwABgAAAA8AGYAZgBmAGYAZgA8AAAAAAAAAAwAGAAAADwAZgBmAGYAZgBmADwAAAAAAAAAGAAsAAAAPABmAGYAZgBmAGYAPAAAAAAAAAA2AFwAAAA8AGYAZgBmAGYAZgA8AAAAAAAAACwALAAAADwAZgBmAGYAZgBmADwAAAAAAAAAAAAEAAQAPABuAG4AdgB2AHYAPAAgACAAAAAwABgAAABmAGYAZgBmAGYAZgA8AAAAAAAAAAwAGAAAAGYAZgBmAGYAZgBmADwAAAAAAAAAGAAsAAAAZgBmAGYAZgBmAGYAPAAAAAAAAAAsACwAAABmAGYAZgBmAGYAZgA8AAAAAAAAAAwAGAAAAGYAZgBmAGYAPgAGAAwAOAAAAAAAAAAAAGAAYABsAHYAZgBmAHwAYABgAGAAAAAsACwAAABmAGYAZgBmAD4ABgAMADgAAAAAAAAAAAA8AGYAZgBmAH4AZgBmAGYABAAGAAAAAAAAAAAAPAAGAAYAPgBmAGYAPgAEAAYADAAYAAAAPABgAGAAYABgAGAAYAA8AAAAAAAAAAwAGAAAADwAYABgAGAAYABgADwAAAAAAAAAAAAAAHwAYABgAHgAYABgAGAAfAAIAAwAAAAAAAAAAAA8AGYAZgB+AGAAYAA8AAgADAAsABgAAAA8AGAAYABuAGYAZgBmADwAAAAAAAAALAAYAAAAPgBmAGYAZgA8AD4AZgBmAHwAMAAwAAAAeAAwADAAMAAwADAAMAB4AAAAAAAAAAAAAAAAAHAAMAAwADAAMAAwADAAAAAAAAAAAAAAADAAMAA0ADgAMABwADAAPgAAAAAAAAAAADgAGAAYABwAGAAYADgAGAAYAAAAAAAMABgAAABGAGYAdgB+AG4AZgBmAGYAAAAAAAAADAAYAAAAfABmAGYAZgBmAGYAZgAAAAAAIgBmAAAAPABmAGYAZgBmAGYAZgA8AAAAAAAAACIAZgAAADwAZgBmAGYAZgBmADwAAAAAAAAAAAAAAD8AbABsAG4AbABsAGwAPwAAAAAAAAAAAAAAAAA/AG2AbYBvgGwAbAA/AAAAAAAMABgAAAA8AGAAYAA8AAYABgAGAHwAAAAAAAAADAAYAAAAPABgAGAAPAAGAAYAfAAAAAAAAAAAAAAAPABgAGAAPAAGAAYABgB8AAgAGAAAAAAAAAAAADwAYABgADwABgAGAHwACAAYACIAZgAAAGYAZgBmAGYAZgBmAGYAPAAAAAAAAAAiAGYAAABmAGYAZgBmAGYAZgA8AAAAAAAsACwAAABmAGYAZgBmADwAGAAYABgAAAAAAAwAGAAAAHwADAAYABgAMAAwAGAAfAAAAAAAAAAMABgAAAB8AAwAGAAYADAAMAB8AAAAAAAYABgAAAB8AAwAGAAYADAAMABgAHwAAAAAAAAAGAAYAAAAfAAMABgAGAAwADAAfAAAAAAALAAsAAAAfABgAGAAeABgAGAAYAB8AAAAAAAAAAAAAAAcADYAYAB8AGAAYAA2ABwAAAAAAAAAAAAAAHgAMAAwADAAMAAwADAAeAAAAAAAWABYAAAAeAAwADAAMAAwADAAMAB4AAAAAAAAAAAAAAA8AGYAZgBmAH4AZgBmAGYAAAAAAAAAAAAAAHwAYABgAHwAZgBmAGYAfAAAAAAAAAAAAAAAfABmAGYAfABmAGYAZgB8AAAAAAAAAAAAAAB+AGAAYABgAGAAYABgAGAAAAAAAAAAAAAAAB8AGwAbABsAGwAbADMAf4BhgAAAAAAAAAAAfABgAGAAeABgAGAAYAB8AAAAAAAAAAAAAABrAGsAPgAcABwAPgBrAGsAAAAAAAAAAAAAADwAZgAGADwABgAGAGYAPAAAAAAAAAAAAAAAZgBmAG4AfgB2AGYAZgBmAAAAAAAsABgAAABmAGYAbgB+AHYAZgBmAGYAAAAAAAAAAAAAAGYAbAB4AHAAcAB4AGwAZgAAAAAAAAAAAAAAPwAzADMAMwAzADMAMwBjAAAAAAAAAAAAAABjAHcAfwBrAGMAYwBjAGMAAAAAAAAAAAAAAGYAZgBmAH4AZgBmAGYAZgAAAAAAAAAAAAAAPABmAGYAZgBmAGYAZgA8AAAAAAAAAAAAAAB+AGYAZgBmAGYAZgBmAGYAAAAAAAAAAAAAAHwAZgBmAGYAfABgAGAAYAAAAAAAAAAAAAAAPABgAGAAYABgAGAAYAA8AAAAAAAAAAAAAAB+ABgAGAAYABgAGAAYABgAAAAAAAAAAAAAAGYAZgBmAGYAPgAGAAwAOAAAAAAAAAAAAAAADAA/AG2AbYBtgG2APwAMAAAAAAAAAAAAAABmAGYAPAAYABgAPABmAGYAAAAAAAAAAAAAAGYAZgBmAGYAZgBmAGYAfgAHAAAAAAAAAAAAZgBmAGYAZgA+AAYABgAGAAAAAAAAAAAAAABrAGsAawBrAGsAawBrAH8AAAAAAAAAAAAAAGsAawBrAGsAawBrAGsAfwADgAAAAAAAAAAAcAAwADAAPAA2ADYANgA8AAAAAAAAAAAAAABjAGMAYwB7AG8AbwBvAHsAAAAAAAAAAAAAAGAAYABgAHwAZgBmAGYAfAAAAAAAAAAAAAAAOABsAAYAPgAGAAYAbAA4AAAAAAAAAAAAAABnAG2AbYB9gG2AbYBtgGcAAAAAAAAAAAAAAD4AZgBmAGYANgAeADYAZgAAAAAAAAAAAAAAAAA8AAYABgA+AGYAZgA+AAAAAAAAAAAAHAAwAGAAbAB2AGYAZgBmADwAAAAAAAAAAAAAAAAAfABmAGYAfABmAGYAfAAAAAAAAAAAAAAAAAB+AGAAYABgAGAAYABgAAAAAAAAAAAAAAAAAD4ANgA2ADYANgA2AH8AYwAAAAAAAAAAAAAAPABmAGYAfgBgAGAAPAAAAAAAAAAAAAAAAABrAGsAPgAcAD4AawBrAAAAAAAAAAAAAAAAADwAZgAGABwABgBmADwAAAAAAAAAAAAAAAAAZgBmAG4AfgB2AGYAZgAAAAAAAAAsABgAAABmAGYAbgB+AHYAZgBmAAAAAAAAAAAAAAAAAGYAbAB4AHAAeABsAGYAAAAAAAAAAAAAAAAAHwAbABsAGwAbABsAcwAAAAAAAAAAAAAAAABjAHcAfwBrAGMAYwBjAAAAAAAAAAAAAAAAAGYAZgBmAH4AZgBmAGYAAAAAAAAAAAAAAAAAPABmAGYAZgBmAGYAPAAAAAAAAAAAAAAAAAB+AGYAZgBmAGYAZgBmAAAAAAAAAAAAAAAAAHwAZgBmAGYAZgBmAHwAYABgAAAAAAAAAAAAPABgAGAAYABgAGAAPAAAAAAAAAAAAAAAAAB+ABgAGAAYABgAGAAYAAAAAAAAAAAAAAAAAGYAZgBmAGYAPgAGAAwAOAAAAAAAAAAMAAwAPwBtgG2AbYBtgG2APwAMAAwAAAAAAAAAAABmAGYAPAAYADwAZgBmAAAAAAAAAAAAAAAAAGYAZgBmAGYAZgBmAH4ABwAAAAAAAAAAAAAAZgBmAGYAZgA+AAYABgAAAAAAAAAAAAAAAABrAGsAawBrAGsAawB/AAAAAAAAAAAAAAAAAGsAawBrAGsAawBrAH8AA4AAAAAAAAAAAAAAcAAwADwANgA2ADYAPAAAAAAAAAAAAAAAAABjAGMAewBvAG8AbwB7AAAAAAAAAAAAAAAAAGAAYAB8AGYAZgBmAHwAAAAAAAAAAAAAAAAAeAAMAAYAPgAGAAwAeAAAAAAAAAAAAAAAAABnAG2AbYB9gG2AbYBnAAAAAAAAAAAAAAAAAD4AZgBmADYAHgA2AGYAAAAAAAAALAAsAAAAPABmAGYAfgBgAGAAPAAAAAAAAAAAAAAAAAAeADAAYAB8AGAAMAAeAAAAAAAAAAAAMAAAAHAAMAAwADAAMAAwADAAAAAAAAAAWABYAAAAOAAYABgAGAAYABgAGAAAAAAAAAAAAAIAfgBgAGAAYABgAGAAYABgAAAAAAAAAAAAAAACAH4AYABgAGAAYABgAGAAAAAAAAAAAAAAADwAZgBmAGwAZgBmAGYAbAAAAAAAAAAAAAAAIABAAGAAYAAAAAAAAAAAAAAAAAAAAAAAAABgAGAAIABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAYAAgAEAAAAAAAAAAJABIAGwAbAAAAAAAAAAAAAAAAAAAAAAAAABsAGwAJABIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGwAbAAkAEgAAAAAAAAAAABwAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADbAAAAAAAAAAAAAABgAMAAwAGAAYAAwADAAGAAAAAAAAAAAAAAAYAAwADAAGAAYADAAMABgAAAAAAAAAAAAAAAeADMAeAAwAHgAMAAzAB4AAAAAAAAAAAAAAP4A/gB+AH4AAAAAAAAAAAAAAAAA", "yesterday": "cHBmIQAAAAABGwALABBZZXN0ZXJkYXkgMTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAACEABAAAACIABgAAACMACAAAACQABgAAACUACgAAACYABwAAACcABAAAACgABQAAACkABQAAACoACAAAACsABwAAACwABAAAAC0ABwAAAC4ABAAAAC8ABQAAADAABgAAADEABQAAADIABgAAADMABgAAADQABgAAADUABgAAADYABgAAADcABgAAADgABgAAADkABgAAADoABAAAADsABAAAADwABQAAAD0ABwAAAD4ABQAAAD8ABgAAAEAACQAAAEEABgAAAEIABgAAAEMABgAAAEQABgAAAEUABgAAAEYABgAAAEcABgAAAEgABgAAAEkAAwAAAEoABgAAAEsABgAAAEwABQAAAE0ABgAAAE4ABgAAAE8ABgAAAFAABgAAAFEABgAAAFIABgAAAFMABQAAAFQABwAAAFUABgAAAFYABgAAAFcACQAAAFgABgAAAFkABgAAAFoABQAAAFsABQAAAFwABQAAAF0ABQAAAF4ABgAAAF8ABwAAAGAABAAAAGEABgAAAGIABgAAAGMABgAAAGQABgAAAGUABgAAAGYABQAAAGcABgAAAGgABgAAAGkABAAAAGoABAAAAGsABgAAAGwABAAAAG0ACQAAAG4ABgAAAG8ABgAAAHAABgAAAHEABgAAAHIABgAAAHMABQAAAHQABQAAAHUABgAAAHYABgAAAHcACQAAAHgABgAAAHkABgAAAHoABQAAAHsABQAAAHwABAAAAH0ABQAAAH4ABgAAAKEAAwAAAKIABgAAAKMABwAAAKkACgAAAKsACQAAAK4ACgAAALAABgAAALcABAAAALsACQAAAL8ABgAAAMAABgAAAMEABgAAAMIABgAAAMMABgAAAMQABgAAAMUABgAAAMYACAAAAMcABgAAAMgABgAAAMkABgAAAMoABgAAAMsABgAAAMwABAAAAM0ABAAAAM4ABQAAAM8ABQAAANAABwAAANEABgAAANIABgAAANMABgAAANQABgAAANUABgAAANYABgAAANgABgAAANkABgAAANoABgAAANsABgAAANwABgAAAN0ABgAAAN4ABgAAAN8ABwAAAOAABgAAAOEABgAAAOIABgAAAOMABgAAAOQABgAAAOUABgAAAOYACQAAAOcABgAAAOgABgAAAOkABgAAAOoABgAAAOsABgAAAOwABAAAAO0ABQAAAO4ABgAAAO8ABgAAAPAABwAAAPEABgAAAPIABgAAAPMABgAAAPQABgAAAPUABgAAAPYABgAAAPgABgAAAPkABgAAAPoABgAAAPsABgAAAPwABgAAAP0ABgAAAP4ABgAAAP8ABgAAAQQABgAAAQUABgAAAQYABgAAAQcABgAAARgABgAAARkABgAAAR4ABgAAAR8ABgAAATAAAwAAATEABAAAAUEABwAAAUIABwAAAUMABgAAAUQABgAAAVAABgAAAVEABgAAAVIACAAAAVMACQAAAVoABQAAAVsABQAAAV4ABQAAAV8ABQAAAXAABgAAAXEABgAAAXgABgAAAXkABQAAAXoABQAAAXsABQAAAXwABQAABAEABgAABAQABgAABAYAAwAABAcABQAABBAABgAABBEABgAABBIABgAABBMABgAABBQACQAABBUABgAABBYACQAABBcABgAABBgABwAABBkABwAABBoABgAABBsABwAABBwABgAABB0ABgAABB4ABgAABB8ABgAABCAABgAABCEABgAABCIABQAABCMABgAABCQACQAABCUABgAABCYABwAABCcABgAABCgACQAABCkACgAABCoABwAABCsACQAABCwABgAABC0ABgAABC4ACQAABC8ABgAABDAABgAABDEABgAABDIABgAABDMABgAABDQACQAABDUABgAABDYACQAABDcABgAABDgABwAABDkABwAABDoABgAABDsABwAABDwABgAABD0ABgAABD4ABgAABD8ABgAABEAABgAABEEABgAABEIABQAABEMABgAABEQACQAABEUABgAABEYABwAABEcABgAABEgACQAABEkACgAABEoABwAABEsACQAABEwABgAABE0ABgAABE4ACQAABE8ABgAABFEABgAABFQABgAABFYABAAABFcABgAABJAABgAABJEABgAAHp4ACAAAIBgABAAAIBkABAAAIBoABAAAIBwABwAAIB0ABwAAIB4ABwAAICIABQAAICYACQAAIDkABAAAIDoABAAAIKwABwAAISIACgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwADAAMAAwADAAMAAwAAAAMAAwAAAAAAAAAAAAAAAAAGwAbABsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANgA2AH8AfwA2ADYAfwB/ADYANgAAAAAAAAAAAAAAAAAYABgAPAB8AGAAMAAYAHwAfAAYABgAAAAAAAAAAAAAAAAAMwB7AFsAfwA2wAfAD0ANwAzAAAAAAAAAAAAAAAAAOAB8AGwAfAA4AG4AbgBsAH4ANgAAAAAAAAAAAAAAAAAwADAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAOAAwAGAAYABgAGAAMAA4ABgAAAAAAAAAAAAAAAAAYABwADAAGAAYABgAGAAwAHAAYAAAAAAAAAAAAAAAAAAAAAAACABrAH8AHAB/AGsACAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAGAB+AH4AGAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAMABgAGAAAAAAAAAAAAAAAAAAAAAAAAAAfgB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwADAAAAAAAAAAAAAAAAAAGAAYABgAOAAwADAAcABgAGAAYAAAAAAAAAAAAAAAAAAAADgAfABsAGwAbABsAGwAfAA4AAAAAAAAAAAAAAAAAAAAMABwAHAAMAAwADAAMAB4AHgAAAAAAAAAAAAAAAAAAAB4AHwADAAMADwAeABgAHwAfAAAAAAAAAAAAAAAAAAAADgAfABsABgAHAAMAGwAfAA4AAAAAAAAAAAAAAAAAAAAbABsAGwAbABsAHwAPAAMAAwAAAAAAAAAAAAAAAAAAAB8AHwAYAB4AHwADAAMAHwAeAAAAAAAAAAAAAAAAAAAADgAeABgAHgAfABsAGwAfAA4AAAAAAAAAAAAAAAAAAAAfAB8AAwAHAAYABgAMAAwADAAAAAAAAAAAAAAAAAAAAA4AHwAbAB4ADwAbABsAHwAOAAAAAAAAAAAAAAAAAAAADgAfABsAHwAPAAMAGwAfAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAwAAAAAAAwADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwADAAAAAAADAAMABgAGAAAAAAAAAAAAAAAAAAAAAYADgAcABgAHAAOAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAfgB+AAAAfgB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAYABwADgAGAA4AHAAYAAAAAAAAAAAAAAAAAB4AHwADAAMABwAOAAwAAAAMAAwAAAAAAAAAAAAAAAAAB4APwBzgGeAbYBtgG+AZwBwAD8AHwAAAAAAAAAAAAAAOAB8AGwAbABsAHwAfABsAGwAbAAAAAAAAAAAAAAAAAB4AHwAbABsAGwAeAB8AGwAfAB4AAAAAAAAAAAAAAAAADgAfABsAGAAYABgAGAAbAB8ADgAAAAAAAAAAAAAAAAAeAB8AGwAbABsAGwAbABsAHwAeAAAAAAAAAAAAAAAAAA8AHwAYABgAHgAeABgAGAAfAA8AAAAAAAAAAAAAAAAADwAfABgAGAAeAB4AGAAYABgAGAAAAAAAAAAAAAAAAAAOAB8AGwAYABsAGwAbABsAHwAPAAMAAAAAAAAAAAAAABsAGwAbABsAGwAfAB8AGwAbABsAAAAAAAAAAAAAAAAAGAAYABgAGAAYABgAGAAYABgAGAAAAAAAAAAAAAAAAAAHAAcAAwADAAMAAwADABsAHwAOAAAAAAAAAAAAAAAAABsAGwAfAB4AHAAcAB4AHwAbABsAAAAAAAAAAAAAAAAAGAAYABgAGAAYABgAGAAYAB4AHgAAAAAAAAAAAAAAAAAbAB8AHwAfABsAGwAbABsAGwAbAAAAAAAAAAAAAAAAAB4AHwAbABsAGwAbABsAGwAbABsAAAAAAAAAAAAAAAAADgAfABsAGwAbABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAeAB8AGwAbABsAHwAeABgAGAAYAAAAAAAAAAAAAAAAAA4AHwAbABsAGwAbABsAGwAeAA8AAwAAAAAAAAAAAAAAHgAfABsAGwAbABsAHgAfABsAGwAAAAAAAAAAAAAAAAAOAB4AGAAYABwADgAGAAYAHgAcAAAAAAAAAAAAAAAAAB+AH4AGAAYABgAGAAYABgAGAAYAAAAAAAAAAAAAAAAAGwAbABsAGwAbABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAbABsAGwAbABsAGwAfAB8ADgAEAAAAAAAAAAAAAAAAABhgGGAbYBtgG2AbYB/gD8AMwAzAAAAAAAAAAAAAAAAAGwAbABsADgAOAA4AGwAbABsAGwAAAAAAAAAAAAAAAAAbABsAGwAbABsAHwAPAAYABgAGAAAAAAAAAAAAAAAAAB4AHgAGAAYADAAMABgAGAAeAB4AAAAAAAAAAAAAAAAAHgAeABgAGAAYABgAGAAYAB4AHgAAAAAAAAAAAAAAAAAYABgAGAAcAAwADAAOAAYABgAGAAAAAAAAAAAAAAAAAB4AHgAGAAYABgAGAAYABgAeAB4AAAAAAAAAAAAAAAAAAAAOAB8AGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+AH4AAAAAAAAAAABgAGAAMAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4ADwADAA8AHwAbAB8ADgAAAAAAAAAAAAAAAAAYABgAGAAeAB8AGwAbABsAHwAOAAAAAAAAAAAAAAAAAAAAAAAOAB8AGwAYABgAGwAfAA4AAAAAAAAAAAAAAAAABwAHAAMADwAfABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAAAAAADgAfABsAHwAfABgAHwAPAAAAAAAAAAAAAAAAAAYADgAMAB4AHgAMAAwADAAMAAwAAAAAAAAAAAAAAAAAAAAAAA8AHwAbABsAGwAfAA8AAwAfAB4AAAAAAAAAAAAYABgAGAAeAB8AGwAbABsAGwAbAAAAAAAAAAAAAAAMAAwAAAAcABwADAAMAAwADAAMAAwAAAAAAAAAAAAAAAwADAAAABwAHAAMAAwADAAMAAwADAAcABgAAAAAAAAAAAAYABgAGAAbAB8AHgAcAB4AHwAbAAAAAAAAAAAAAAAAABgAGAAYABgAGAAYABgAHAAcAAwAAAAAAAAAAAAAAAAAAAAAABvAH+AfYBtgG2AbYBtgG2AAAAAAAAAAAAAAAAAAAAAAHgAfABsAGwAbABsAGwAbAAAAAAAAAAAAAAAAAAAAAAAOAB8AGwAbABsAGwAfAA4AAAAAAAAAAAAAAAAAAAAAAB4AHwAbABsAGwAfAB4AGAAYABgAAAAAAAAAAAAAAAAADgAfABsAGwAbAB8ADwADAAMAAwAAAAAAAAAAAAAAAAAYABsAHwAfABgAGAAYABgAAAAAAAAAAAAAAAAAAAAAAA4AHgAYABwADgAGAB4AHAAAAAAAAAAAAAAAAAAMAAwAHgAeAAwADAAMAAwADAAMAAAAAAAAAAAAAAAAAAAAAAAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAAAAAAAAAAAABsAGwAbABsAHwAfAA4ABAAAAAAAAAAAAAAAAAAAAAAAGGAbYBtgG2Af4A/ADMAMwAAAAAAAAAAAAAAAAAAAAAAbABsAHwAOAA4AGwAbABsAAAAAAAAAAAAAAAAAAAAAABsAGwAbABsAGwAfAA8ABgAGAAYAAAAAAAAAAAAAAAAAHgAeAAYADgAcABgAHgAeAAAAAAAAAAAAAAAAAA4AHgAYAAwAGAAYAAwAGAAeAA4AAAAAAAAAAAAAAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAAAAAAAAAAAAAAcAB4ABgAMAAYABgAMAAYAHgAcAAAAAAAAAAAAAAAAAAAAAAAAAAAADQAfABYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAGAAAABgAGAAYABgAGAAYABgAAAAAAAAAAAAAAAYABgAPABsAGAAbAA8ABgAGAAAAAAAAAAAAAAAAAAcAD4ANgAwADAAeAAwADAAfgB+AAAAAAAAAAAAAAAAAB+AP8BwwGdAbEBvQGdAcMA/wB+AAAAAAAAAAAAAAAAAAAAAAAAAGYA7gHcAZgB3ADuAGYAAAAAAAAAAAAAAAAAfgD/AcMBvQGtAbkBrQHDAP8AfgAAAAAAAAAAAAAAAAAAAOABsAGwAfAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAHcAO4AZgDuAdwBmAAAAAAAAAAAAAAAAAAAAAAAYABgAAAAYADgAcABgAGAAfAA8AGAAcAAwAAAAOAB8AGwAbABsAHwAfABsAGwAbAAAAAAADAAcABgAAAA4AHwAbABsAGwAfAB8AGwAbABsAAAAAAA4AHwAbAAAADgAfABsAGwAbAB8AHwAbABsAGwAAAAAADQAfABYAAAAOAB8AGwAbABsAHwAfABsAGwAbAAAAAAAAABsAGwAAAA4AHwAbABsAGwAfAB8AGwAbABsAAAAAAA4AHwAbABsADgAfABsAGwAbAB8AHwAbABsAGwAAAAAAAAAAAAAAAAAPwB/AGwAbABuAH4AfABsAG8AbwAAAAAAAAAAAAAAAAA4AHwAbABgAGAAYABgAGwAfAA4ABgAOABgAHAAMAAAADwAfABgAGAAeAB4AGAAYAB8ADwAAAAAAAwAHAAYAAAAPAB8AGAAYAB4AHgAYABgAHwAPAAAAAAAOAB8AGwAAAA8AHwAYABgAHgAeABgAGAAfAA8AAAAAAAAAGwAbAAAADwAfABgAGAAeAB4AGAAYAB8ADwAAAAAAGAAcAAwAAAAMAAwADAAMAAwADAAMAAwADAAMAAAAAAAMABwAGAAAABgAGAAYABgAGAAYABgAGAAYABgAAAAAAAwAHgAaAAAADAAMAAwADAAMAAwADAAMAAwADAAAAAAAAAAWABYAAAAMAAwADAAMAAwADAAMAAwADAAMAAAAAAAAAAAAAAAAAA8AD4ANgA2AH4AfgA2ADYAPgA8AAAAAAA0AHwAWAAAAHgAfABsAGwAbABsAGwAbABsAGwAAAAAAGAAcAAwAAAAOAB8AGwAbABsAGwAbABsAHwAOAAAAAAADAAcABgAAAA4AHwAbABsAGwAbABsAGwAfAA4AAAAAAA4AHwAbAAAADgAfABsAGwAbABsAGwAbAB8ADgAAAAAADQAfABYAAAAOAB8AGwAbABsAGwAbABsAHwAOAAAAAAAAABsAGwAAAA4AHwAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAAAAAYADgAfABsAGwAfAB8AGwAbAB8ADgAMAAAAGAAcAAwAAAAbABsAGwAbABsAGwAbABsAHwAOAAAAAAADAAcABgAAABsAGwAbABsAGwAbABsAGwAfAA4AAAAAAA4AHwAbAAAAGwAbABsAGwAbABsAGwAbAB8ADgAAAAAAAAAbABsAAAAbABsAGwAbABsAGwAbABsAHwAOAAAAAAADAAcABgAAABsAGwAbABsAGwAfAA8ABgAGAAYAAAAAAAAAAAAAAAAAGAAYAB4AHwAbABsAGwAfAB4AGAAAAAAAAAAAAAAAAAAPAB+AGYAZgBsAGwAZgBmAGYAbgAMAAAAAAAAAGAAcAAwAAAAOAA8AAwAPAB8AGwAfAA4AAAAAAAAAAAADAAcABgAAAA4ADwADAA8AHwAbAB8ADgAAAAAAAAAAAA4AHwAbAAAADgAPAAMADwAfABsAHwAOAAAAAAAAAAAADQAfABYAAAAOAA8AAwAPAB8AGwAfAA4AAAAAAAAAAAAAABsAGwAAAA4ADwADAA8AHwAbAB8ADgAAAAAADgAfABsAGwAOAAAADgAPAAMADwAfABsAHwAOAAAAAAAAAAAAAAAAAAAAAAAOwA/gA2AP4B/gGwAf4A3gAAAAAAAAAAAAAAAAAAAAAA4AHwAbABgAGAAbAB8ADgAGAA4AAAAAABgAHAAMAAAADgAfABsAHwAfABgAHwAPAAAAAAAAAAAAAwAHAAYAAAAOAB8AGwAfAB8AGAAfAA8AAAAAAAAAAAAOAB8AGwAAAA4AHwAbAB8AHwAYAB8ADwAAAAAAAAAAAAAAGwAbAAAADgAfABsAHwAfABgAHwAPAAAAAAAAAAAAGAAcAAwAAAAcABwADAAMAAwADAAMAAwAAAAAAAAAAAAGAA4ADAAAABwAHAAMAAwADAAMAAwADAAAAAAAAAAAAA4AHwAbAAAADgAOAAYABgAGAAYABgAGAAAAAAAAAAAAAAAbABsAAAAOAA4ABgAGAAYABgAGAAYAAAAAAAAAAAAAAAAAAwAPAA+AA4APAB8AGwAbAB8ADgAAAAAAAAAAAA0AHwAWAAAAHgAfABsAGwAbABsAGwAbAAAAAAAAAAAAGAAcAAwAAAAOAB8AGwAbABsAGwAfAA4AAAAAAAAAAAADAAcABgAAAA4AHwAbABsAGwAbAB8ADgAAAAAAAAAAAA4AHwAbAAAADgAfABsAGwAbABsAHwAOAAAAAAAAAAAADQAfABYAAAAOAB8AGwAbABsAGwAfAA4AAAAAAAAAAAAAABsAGwAAAA4AHwAbABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAAAAYADgAfABsAHwAfABsAHwAOAAwAAAAAAAAAGAAcAAwAAAAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAADAAcABgAAABsAGwAbABsAGwAbAB8ADgAAAAAAAAAAAA4AHwAbAAAAGwAbABsAGwAbABsAHwAOAAAAAAAAAAAAAAAbABsAAAAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAADAAcABgAAABsAGwAbABsAGwAfAA8ABgAGAAYAAAAAAAAAAAAAABgAGAAeAB8AGwAbABsAHwAeABgAGAAAAAAAAAAbABsAAAAbABsAGwAbABsAHwAPAAYABgAGAAAAAAAAAAAADgAfABsAGwAbAB8AHwAbABsAGwAGAAMAAAAAAAAAAAAAAAAADgAPAAMADwAfABsAHwAOAAYAAwADAAcABgAAAA4AHwAbABgAGAAYABgAGwAfAA4AAAAAAAAAAAADAAcABgAAAA4AHwAbABgAGAAbAB8ADgAAAAAAAAAAAAAAAAAPAB8AGAAYAB4AHgAYABgAHwAHAAwABgAAAAAAAAAAAAAAAAAOAB8AGwAfAB8AGAAfAA8ABgADABsAHwAOAAAADgAfABsAGAAbABsAGwAbAB8ADwADAAAAAAAAABsAHwAOAAAADwAfABsAGwAbAB8ADwADAB8AHgAAABgAGAAAABgAGAAYABgAGAAYABgAGAAYABgAAAAAAAAAAAAAAAAAAAAAABwAHAAMAAwADAAMAAwADAAAAAAAAAAAAAAAAAAGAAYABoAHgAcADgAeABYAB4AHgAAAAAAAAAAAAAAAAAYABgAGgAeABwAOAB4AFwAHAAMAAAAAAAYADgAMAAAAHgAfABsAGwAbABsAGwAbABsAGwAAAAAAAAAAAAYADgAMAAAAHgAfABsAGwAbABsAGwAbAAAAAAAJABsAGwAAAA4AHwAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAAJABsAGwAAAA4AHwAbABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAPwB/AGwAbABuAG4AbABsAH8APwAAAAAAAAAAAAAAAAAAAAAAPwB/gG2Ab4BvgGwAf4A3gAAAAAAYADgAMAAAADgAeABgAGAAcAA4ABgAGAB4AHAAAAAAAAAAAAAYADgAMAAAADgAeABgAHAAOAAYAHgAcAAAAAAAAAAAAAAAAAA4AHgAYABgAHAAOAAYABgAeABwABgAMAAAAAAAAAAAAAAAAAA4AHgAYABwADgAGAB4AHAAGAAwACQAbABsAAAAbABsAGwAbABsAGwAbABsAHwAOAAAAAAAAAAAACQAbABsAAAAbABsAGwAbABsAGwAfAA4AAAAAAAAAGwAbAAAAGwAbABsAGwAbAB8ADwAGAAYABgAAAAAABgAOAAwAAAAeAB4ABgAGAAwADAAYABgAHgAeAAAAAAAAAAAABgAOAAwAAAAeAB4ABgAOABwAGAAeAB4AAAAAAAAADAAMAAAAHgAeAAYABgAMAAwAGAAYAB4AHgAAAAAAAAAAAAAADAAMAAAAHgAeAAYADgAcABgAHgAeAAAAAAAAABsAGwAAAA8AHwAYABgAHgAeABgAGAAfAA8AAAAAAAAAAAAAAAAADgAfABsAGAAeAB4AGAAbAB8ADgAAAAAAAAAAAAAAAAAYABgAGAAYABgAGAAYABgAGAAYAAAAAAAAABYAFgAAAAwADAAMAAwADAAMAAwADAAMAAwAAAAAAAAAAAAAAAAADgAfABsAGwAbAB8AHwAbABsAGwAAAAAAAAAAAAAAAAAfAB8AGAAYAB4AHwAbABsAHwAeAAAAAAAAAAAAAAAAAB4AHwAbABsAGwAeAB8AGwAfAB4AAAAAAAAAAAAAAAAAHwAfABgAGAAYABgAGAAYABgAGAAAAAAAAAAAAAAAAAAHwAfABsAGwAbABsAGwAbAD+Af4BhgAAAAAAAAAAAAAA8AHwAYABgAHgAeABgAGAAfAA8AAAAAAAAAAAAAAAAAG2AbYB/gD8AHgA/AH+AbYBtgG2AAAAAAAAAAAAAAAAAOAB8AGwADAAYABgADABsAHwAOAAAAAAAAAAAAAAAAABmAGYAZgBuAG4AfgB2AHYAZgBmAAAAAABmAH4APAAAAGYAZgBmAG4AbgB+AHYAdgBmAGYAAAAAAAAAAAAAAAAAbABsAHwAeABwAHAAeAB8AGwAbAAAAAAAAAAAAAAAAAA+AD4ANgA2ADYANgA2ADYAdgBmAAAAAAAAAAAAAAAAAGwAfAB8AHwAbABsAGwAbABsAGwAAAAAAAAAAAAAAAAAbABsAGwAbABsAHwAfABsAGwAbAAAAAAAAAAAAAAAAAA4AHwAbABsAGwAbABsAGwAfAA4AAAAAAAAAAAAAAAAAHwAfABsAGwAbABsAGwAbABsAGwAAAAAAAAAAAAAAAAAeAB8AGwAbABsAHwAeABgAGAAYAAAAAAAAAAAAAAAAAA4AHwAbABgAGAAYABgAGwAfAA4AAAAAAAAAAAAAAAAAHgAeAAwADAAMAAwADAAMAAwADAAAAAAAAAAAAAAAAAAbABsAGwAbABsAHwAPAAYAHgAcAAAAAAAAAAAAAAAAAAMAD8Af4BtgG2AbYBtgH+APwAMAAAAAAAAAAAAAAAAAGwAbABsADgAOAA4AGwAbABsAGwAAAAAAAAAAAAAAAAAbABsAGwAbABsAGwAbABsAHwAfgAGAAAAAAAAAAAAAABsAGwAbABsAGwAfAA8AAwADAAMAAAAAAAAAAAAAAAAAG2AbYBtgG2AbYBtgG2AbYB/gH+AAAAAAAAAAAAAAAAAbYBtgG2AbYBtgG2AbYBtgH+Af8AAwAAAAAAAAAAAAABwAHAAMAAwADwAPgA2ADYAPgA8AAAAAAAAAAAAAAAAAGGAYYBhgGGAeYB9gG2AbYB9gHmAAAAAAAAAAAAAAAAAYABgAGAAYAB4AHwAbABsAHwAeAAAAAAAAAAAAAAAAAA4AHwAbAAMADwAPAAMAGwAfAA4AAAAAAAAAAAAAAAAAGcAb4BtgG2AfYB9gG2AbYBvgGcAAAAAAAAAAAAAAAAAPAB8AGwAbABsAGwAPAB8AGwAbAAAAAAAAAAAAAAAAAAAAAAAOAA8AAwAPAB8AGwAfAA4AAAAAAAAAAAAAAAAADwAfABgAHgAfABsAGwAbAB8ADgAAAAAAAAAAAAAAAAAAAAAAHgAfABsAHgAfABsAHwAeAAAAAAAAAAAAAAAAAAAAAAAfAB8AGAAYABgAGAAYABgAAAAAAAAAAAAAAAAAAAAAAAfAB8AGwAbABsAGwA/gH+AYYAAAAAAAAAAAAAAAAAAADgAfABsAHwAfABgAHwAPAAAAAAAAAAAAAAAAAAAAAAAbYBtgG2APwAeAD8AbYBtgAAAAAAAAAAAAAAAAAAAAAA4AHwAbAAYABgAbAB8ADgAAAAAAAAAAAAAAAAAAAAAAGYAZgBuAG4AdgB2AGYAZgAAAAAAAAAAAGYAfgA8AAAAZgBmAG4AbgB2AHYAZgBmAAAAAAAAAAAAAAAAAAAAAABsAHwAeABwAHgAfABsAGwAAAAAAAAAAAAAAAAAAAAAAD4APgA2ADYANgA2AHYAZgAAAAAAAAAAAAAAAAAAAAAAbAB8AHwAfABsAGwAbABsAAAAAAAAAAAAAAAAAAAAAABsAGwAbABsAHwAfABsAGwAAAAAAAAAAAAAAAAAAAAAADgAfABsAGwAbABsAHwAOAAAAAAAAAAAAAAAAAAAAAAAfAB8AGwAbABsAGwAbABsAAAAAAAAAAAAAAAAAAAAAAB4AHwAbABsAGwAfAB4AGAAYABgAAAAAAAAAAAAAAAAADgAfABsAGAAYABsAHwAOAAAAAAAAAAAAAAAAAAAAAAAeAB4ADAAMAAwADAAMAAwAAAAAAAAAAAAAAAAAAAAAABsAGwAbABsAGwAfAA8ABgAeABwAAAAAAAAAAAADAAMAD8Af4BtgG2AbYBtgH+APwAMAAwAAAAAAAAAAAAAAAAAbABsAHwAOAA4AGwAbABsAAAAAAAAAAAAAAAAAAAAAABsAGwAbABsAGwAbAB8AH4ABgAAAAAAAAAAAAAAAAAAAGwAbABsAGwAfAA8AAwADAAAAAAAAAAAAAAAAAAAAAAAbYBtgG2AbYBtgG2Af4B/gAAAAAAAAAAAAAAAAAAAAABtgG2AbYBtgG2AbYB/gH/AAMAAAAAAAAAAAAAAAAAAAHAAcAAwADwAPgA2AD4APAAAAAAAAAAAAAAAAAAAAAAAYYBhgGGAeYB9gG2AfYB5gAAAAAAAAAAAAAAAAAAAAABgAGAAYAB4AHwAbAB8AHgAAAAAAAAAAAAAAAAAAAAAADgAfABsABwAHABsAHwAOAAAAAAAAAAAAAAAAAAAAAAAZwBvgG2AfYB9gG2Ab4BnAAAAAAAAAAAAAAAAAAAAAAA8AHwAbABsAGwAPAB8AGwAAAAAAAAAAAAAAGwAbAAAADgAfABsAHwAfABgAHwAPAAAAAAAAAAAAAAAAAAAAAAAOAB8AGwAcABwAGwAfAA4AAAAAAAAAAAAAAAwADAAAABwAHAAMAAwADAAMAAwADAAAAAAAAAAAAAAAGwAbAAAADgAOAAYABgAGAAYABgAGAAAAAAAAAAAAAAADAB8AHgAYABgAGAAYABgAGAAYABgAAAAAAAAAAAAAAAAAAAADAB8AHgAYABgAGAAYABgAGAAAAAAAAAAAAAAAAAAPAB+AGYAZgBsAG4AZwBjAG8AbgAAAAAAAAAAAAAAAAAwADAAYABgAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAMAAwAGAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwADAAMABgAGAAAAAAAAAAAAA2ADYAbABsAGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYANgA2AGwAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2ADYANgBsAGwAAAAAAAAAAAAAAAAAAAAwAHgAeAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABtgG2AAAAAAAAAAAAAAAAAAAAAADAAMABgAGAAYABwADAAMAAAAAAAAAAAAAAAAAAAAAAAYABgADAAMAAwAHAAYABgAAAAAAAAAAAAAAAAABwAPgA2AHgAMAB4ADAANgA+ABwAAAAAAAAAAAAAAAAA/8D/wP/Af8B/wAAAAAAAAAAAAAAAAAAA", "sins": "cHBmIQAAAAABGwAJAAxTaW5zIDcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAACEAAwAAACIABAAAACMABgAAACQABgAAACUACAAAACYABgAAACcAAwAAACgAAwAAACkAAwAAACoABgAAACsABAAAACwAAwAAAC0ABAAAAC4AAwAAAC8ABAAAADAABQAAADEABAAAADIABQAAADMABQAAADQABQAAADUABQAAADYABQAAADcABQAAADgABQAAADkABQAAADoAAwAAADsAAwAAADwABAAAAD0ABAAAAD4ABAAAAD8ABQAAAEAABwAAAEEABQAAAEIABQAAAEMABQAAAEQABQAAAEUABQAAAEYABQAAAEcABQAAAEgABQAAAEkABAAAAEoABQAAAEsABQAAAEwABQAAAE0ABgAAAE4ABQAAAE8ABQAAAFAABQAAAFEABQAAAFIABQAAAFMABQAAAFQABAAAAFUABQAAAFYABQAAAFcABgAAAFgABQAAAFkABQAAAFoABQAAAFsAAwAAAFwABAAAAF0AAwAAAF4ABAAAAF8ABQAAAGAAAwAAAGEABQAAAGIABQAAAGMABQAAAGQABQAAAGUABQAAAGYABQAAAGcABQAAAGgABQAAAGkABAAAAGoABAAAAGsABQAAAGwABAAAAG0ABgAAAG4ABQAAAG8ABQAAAHAABQAAAHEABQAAAHIABAAAAHMABQAAAHQAAwAAAHUABQAAAHYABQAAAHcABgAAAHgABQAAAHkABQAAAHoABAAAAHsAAwAAAHwAAgAAAH0AAwAAAH4ABgAAAKEAAwAAAKIABQAAAKMABgAAAKkACAAAAKsABQAAAK4ABwAAALAABAAAALcAAwAAALsABQAAAL8ABQAAAMAABQAAAMEABQAAAMIABQAAAMMABQAAAMQABQAAAMUABQAAAMYABQAAAMcABQAAAMgABQAAAMkABQAAAMoABQAAAMsABQAAAMwABAAAAM0ABAAAAM4ABAAAAM8ABAAAANAABgAAANEABQAAANIABQAAANMABQAAANQABQAAANUABQAAANYABQAAANgABQAAANkABQAAANoABQAAANsABQAAANwABQAAAN0ABQAAAN4ABQAAAN8ABgAAAOAABQAAAOEABQAAAOIABQAAAOMABQAAAOQABQAAAOUABQAAAOYABgAAAOcABQAAAOgABQAAAOkABQAAAOoABQAAAOsABQAAAOwABAAAAO0ABAAAAO4ABAAAAO8ABAAAAPAABQAAAPEABQAAAPIABQAAAPMABQAAAPQABQAAAPUABQAAAPYABQAAAPgABQAAAPkABQAAAPoABQAAAPsABQAAAPwABQAAAP0ABQAAAP4ABQAAAP8ABQAAAQQABQAAAQUABQAAAQYABQAAAQcABQAAARgABQAAARkABQAAAR4ABQAAAR8ABQAAATAABAAAATEABAAAAUEABgAAAUIABAAAAUMABQAAAUQABQAAAVAABQAAAVEABQAAAVIABQAAAVMABgAAAVoABQAAAVsABQAAAV4ABQAAAV8ABQAAAXAABQAAAXEABQAAAXgABQAAAXkABQAAAXoABAAAAXsABQAAAXwABAAABAEABQAABAQABQAABAYABAAABAcABAAABBAABgAABBEABQAABBIABQAABBMABQAABBQABgAABBUABQAABBYABgAABBcABQAABBgABQAABBkABQAABBoABQAABBsABQAABBwABgAABB0ABQAABB4ABQAABB8ABQAABCAABQAABCEABQAABCIABAAABCMABQAABCQABgAABCUABQAABCYABgAABCcABQAABCgABgAABCkABwAABCoABgAABCsABgAABCwABQAABC0ABQAABC4ABgAABC8ABQAABDAABQAABDEABQAABDIABQAABDMABQAABDQABgAABDUABQAABDYABgAABDcABQAABDgABQAABDkABQAABDoABQAABDsABQAABDwABgAABD0ABQAABD4ABQAABD8ABQAABEAABQAABEEABQAABEIABAAABEMABQAABEQABgAABEUABQAABEYABgAABEcABQAABEgABgAABEkABwAABEoABQAABEsABgAABEwABQAABE0ABQAABE4ABgAABE8ABQAABFEABQAABFQABQAABFYABAAABFcABAAABJAABQAABJEABQAAHp4ABgAAIBgAAwAAIBkAAwAAIBoAAwAAIBwABQAAIB0ABQAAIB4ABQAAICIAAwAAICYABgAAIDkAAwAAIDoAAwAAIKwABwAAISIABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAIAAgACAAIAAAACAAAAAAAAAAAAAAAFAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAB8ACgAKAB8ACgAAAAAAAAAAAAAABAAOABQADgAFAA4ABAAAAAAAAAAAAAAACQAVAAoAAgACgAVABIAAAAAAAAAAAAAADAASABAACAAVABIADQAAAAAAAAAAAAAACAAIAAAAAAAAAAAAAAAAAAAAAAAAAAgAEAAQABAAEAAQABAAEAAIAAAAAAAAABAACAAIAAgACAAIAAgACAAQAAAAAAAAAAAAAAAEAB8ADgAVAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAcAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAEAAgACAAIABAAEAAAAAAAAAAAAAAADAASABIAEgASABIADAAAAAAAAAAAAAAACAAYAAgACAAIAAgAHAAAAAAAAAAAAAAADAASAAIABAAIABAAHgAAAAAAAAAAAAAADAASAAIABAACABIADAAAAAAAAAAAAAAABAAMAAwAFAAeAAQABAAAAAAAAAAAAAAAHgAQABAAHAACAAIAHAAAAAAAAAAAAAAADAAQABAAHAASABIADAAAAAAAAAAAAAAAHgACAAIABAAEAAgACAAAAAAAAAAAAAAADAASABIADAASABIADAAAAAAAAAAAAAAADAASABIADgACABIADAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAACAAQAAAAAAAAAAAAAAAAAAQACAAQAAgABAAAAAAAAAAAAAAAAAAAAAAAHAAAABwAAAAAAAAAAAAAAAAAAAAAABAACAAEAAgAEAAAAAAAAAAAAAAADAASAAIABAAIAAAACAAAAAAAAAAAAAAABwAIgBOAFIAUgBMACAAHAAAAAAAAAAAADgASABIAHgASABIAEgAAAAAAAAAAAAAAHAASABIAHAASABIAHgAAAAAAAAAAAAAADAASABAAEAAQABIADAAAAAAAAAAAAAAAHAASABIAEgASABIAHAAAAAAAAAAAAAAADgAQABAAHAAQABAADgAAAAAAAAAAAAAADgAQABAAHAAQABAAEAAAAAAAAAAAAAAADAASABAAFgASABIADgAAAAAAAAAAAAAAEgASABIAHgASABIAEgAAAAAAAAAAAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAAAAAABgACAAIAAgACABIADAAAAAAAAAAAAAAAEgAUABgAGAAYABQAEgAAAAAAAAAAAAAAEAAQABAAEAAQABAAHgAAAAAAAAAAAAAAEQAbABUAEQARABEAEQAAAAAAAAAAAAAAEgAaABYAEgASABIAEgAAAAAAAAAAAAAADAASABIAEgASABIADAAAAAAAAAAAAAAAHAASABIAHAAQABAAEAAAAAAAAAAAAAAADAASABIAEgASABIADAACAAAAAAAAAAAAHAASABIAHAASABIAEgAAAAAAAAAAAAAADAASABAADAACABIADAAAAAAAAAAAAAAAHAAIAAgACAAIAAgACAAAAAAAAAAAAAAAEgASABIAEgASABIADAAAAAAAAAAAAAAAEgASABIAEgASABQACAAAAAAAAAAAAAAAEQARABEAEQAVABUACgAAAAAAAAAAAAAAEgASABIADAASABIAEgAAAAAAAAAAAAAAEgASABIADgACAAIADAAAAAAAAAAAAAAAHgAEAAQACAAIABAAHgAAAAAAAAAAABgAEAAQABAAEAAQABAAEAAYAAAAAAAAAAAAEAAQAAgACAAIAAQABAAAAAAAAAAAABgACAAIAAgACAAIAAgACAAYAAAAAAAAAAAACAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAAAAAAAEAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAEgAOABIAHgAAAAAAAAAAAAAAEAAQABQAGgASABIAHAAAAAAAAAAAAAAAAAAAAAwAEgAQABIADAAAAAAAAAAAAAAAAgACAA4AEgASABIADAAAAAAAAAAAAAAAAAAAAAwAEgAeABAADAAAAAAAAAAAAAAABgAIABwACAAIAAgACAAAAAAAAAAAAAAAAAAAAAwAEgASAA4AAgAOAAAAAAAAAAAAEAAQABQAGgASABIAEgAAAAAAAAAAAAAACAAAABgACAAIAAgAHAAAAAAAAAAAAAAABAAAAAwABAAEAAQABAAYAAAAAAAAAAAAEAAQABIAFAAYABQAEgAAAAAAAAAAAAAAGAAIAAgACAAIAAgADAAAAAAAAAAAAAAAAAAAAB4AFQAVABUAFQAAAAAAAAAAAAAAAAAAABwAEgASABIAEgAAAAAAAAAAAAAAAAAAAAwAEgASABIADAAAAAAAAAAAAAAAAAAAAAwAEgASABwAEAAQAAAAAAAAAAAAAAAAAAwAEgASAA4AAgACAAAAAAAAAAAAAAAAAAwAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAwAEAAMAAIAHAAAAAAAAAAAAAAAAAAQABgAEAAQABAACAAAAAAAAAAAAAAAAAAAABIAEgASABIADAAAAAAAAAAAAAAAAAAAABIAEgASABQACAAAAAAAAAAAAAAAAAAAABUAFQAVABUACgAAAAAAAAAAAAAAAAAAABIAEgAMABIAEgAAAAAAAAAAAAAAAAAAABIAEgASAA4AAgAMAAAAAAAAAAAAAAAAABwABAAIABAAHAAAAAAAAAAAAAgAEAAQAAgAEAAIABAAEAAIAAAAAAAAABAAEAAQABAAEAAQABAAEAAQAAAAAAAAABAACAAIABAACAAQAAgACAAQAAAAAAAAAAAAAAAAABgAFQACAAAAAAAAAAAAAAAAAAAAAAAIAAAACAAIAAgACAAIAAAAAAAAAAAAAAAEAA4AFAAUAA4ABAAAAAAAAAAAAAAABgAJAAgAHgAIAAgAHwAAAAAAAAAAAAAABwAIgBNAFEATQAiABwAAAAAAAAAAAAAAAAAAAAAACgAUAAoAAAAAAAAAAAAAAAAABgAJABaAFIAJAAYAAAAAAAAAAAAAAAAACAAUAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAKABQAAAAAAAAAAAAAAAAAAAAEAAAABAAIABAAEgAMAAAAEAAIAAAADgASABIAHgASABIAEgAAAAAAAgAEAAAADgASABIAHgASABIAEgAAAAAABAAKAAAADgASABIAHgASABIAEgAAAAAAGgAUAAAADgASABIAHgASABIAEgAAAAAAAAAKAAAADgASABIAHgASABIAEgAAAAAABAAKAAQADgASABIAHgASABIAEgAAAAAAAAAAAAAABgAEAAwADgAUABwAFgAAAAAAAAAAAAAADAASABAAEAAQABIADAAEAAgAEAAIAAAADgAQABAAHAAQABAADgAAAAAAAgAEAAAADgAQABAAHAAQABAADgAAAAAABAAKAAAADgAQABAAHAAQABAADgAAAAAAAAAKAAAADgAQABAAHAAQABAADgAAAAAAEAAIAAAAHAAIAAgACAAIAAgAHAAAAAAABAAIAAAAHAAIAAgACAAIAAgAHAAAAAAACAAUAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAUAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAAAAAADgAJAAkAHQAJAAkADgAAAAAAGgAUAAAAEgAaABYAEgASABIAEgAAAAAAEAAIAAAADAASABIAEgASABIADAAAAAAAAgAEAAAADAASABIAEgASABIADAAAAAAABAAKAAAADAASABIAEgASABIADAAAAAAAGgAUAAAADAASABIAEgASABIADAAAAAAAAAAKAAAADAASABIAEgASABIADAAAAAAAAAAAAAQADAAWABYAFgAaABoADAAIAAAAEAAIAAAAEgASABIAEgASABIADAAAAAAAAgAEAAAAEgASABIAEgASABIADAAAAAAABAAKAAAAEgASABIAEgASABIADAAAAAAAAAAKAAAAEgASABIAEgASABIADAAAAAAAAgAEAAAAEgASABIADgACAAIADAAAAAAAAAAAAAAAEAAcABIAEgASABwAEAAAAAAAAAAAAAAADAASABQAFAASABEAFgAAAAAAAAAAABAACAAAAAwAEgAOABIAHgAAAAAAAAAAAAIABAAAAAwAEgAOABIAHgAAAAAAAAAAAAQACgAAAAwAEgAOABIAHgAAAAAAAAAAABoAFAAAAAwAEgAOABIAHgAAAAAAAAAAAAAACgAAAAwAEgAOABIAHgAAAAAAAAAAAAQACgAEAAwAEgAOABIAHgAAAAAAAAAAAAAAAAAAAAoAFQAPABQAHwAAAAAAAAAAAAAAAAAAAAwAEgAQABIADAAEAAgAAAAAABAACAAAAAwAEgAeABAADAAAAAAAAAAAAAIABAAAAAwAEgAeABAADAAAAAAAAAAAAAQACgAAAAwAEgAeABAADAAAAAAAAAAAAAAACgAAAAwAEgAeABAADAAAAAAAAAAAABAACAAAABgACAAIAAgAHAAAAAAAAAAAAAQACAAAABgACAAIAAgAHAAAAAAAAAAAAAgAFAAAABgACAAIAAgAHAAAAAAAAAAAAAAAFAAAABgACAAIAAgAHAAAAAAAAAAAAAAABAAOAAQADAASABIADAAAAAAAAAAAABoAFAAAABwAEgASABIAEgAAAAAAAAAAAAgABAAAAAwAEgASABIADAAAAAAAAAAAAAIABAAAAAwAEgASABIADAAAAAAAAAAAAAQACgAAAAwAEgASABIADAAAAAAAAAAAABoAFAAAAAwAEgASABIADAAAAAAAAAAAAAAACgAAAAwAEgASABIADAAAAAAAAAAAAAAAAAAEAAwAFgAaABoADAAIAAAAAAAAABAACAAAABIAEgASABIADAAAAAAAAAAAAAIABAAAABIAEgASABIADAAAAAAAAAAAAAQACgAAABIAEgASABIADAAAAAAAAAAAAAAACgAAABIAEgASABIADAAAAAAAAAAAAAIABAAAABIAEgASAA4AAgAMAAAAAAAAAAAAEAAQABQAGgASABIAHAAQABAAAAAAAAAACgAAABIAEgASAA4AAgAMAAAAAAAAAAAADgASABIAHgASABIAEgAEAAIAAAAAAAAAAAAAAAwAEgAOABIAHgAEAAIAAgAEAAAADAASABAAEAAQABIADAAAAAAAAAAAAAIABAAAAAwAEgAQABIADAAAAAAAAAAAAAAADgAQABAAHAAQABAADgAEAAIAAAAAAAAAAAAAAAwAEgAeABAADAAIAAQAEgAMAAAADAASABAAFgASABIADgAAAAAAAAAAABIADAAAAAwAEgASAA4AAgAOAAAAAAAIAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAAAAAAAAAAABgACAAIAAgAHAAAAAAAAAAAAAAACAAKAAwACAAYAAgADwAAAAAAAAAAAAAAGAAIAAwACAAYAAgADAAAAAAAAgAEAAAAEgAaABYAEgASABIAEgAAAAAAAAAAAAIABAAAABwAEgASABIAEgAAAAAACgAUAAAADAASABIAEgASABIADAAAAAAAAAAAAAoAFAAAAAwAEgASABIADAAAAAAAAAAAAAAADgAUABQAFgAUABQADgAAAAAAAAAAAAAAAAAAAA4AFQAXABQADwAAAAAAAgAEAAAADAASABAADAACABIADAAAAAAAAAAAAAIABAAAAAwAEAAMAAIAHAAAAAAAAAAAAAAADAASABAADAACABIADAAEAAgAAAAAAAAAAAAAAAwAEAAMAAIAHAAEAAgACgAUAAAAEgASABIAEgASABIADAAAAAAAAAAAAAoAFAAAABIAEgASABIADAAAAAAAAAAKAAAAEgASABIADgACAAIADAAAAAAAAgAEAAAAHgAEAAQACAAIABAAHgAAAAAAAAAAAAQACAAAABwABAAIABAAHAAAAAAAAAAEAAAAHgAEAAQACAAIABAAHgAAAAAAAAAAAAAACAAAABwABAAIABAAHAAAAAAAAAAKAAAAHgAQABAAHAAQABAAHgAAAAAAAAAAAAAADAASABAAHAAQABIADAAAAAAAAAAAAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAUAAAAHAAIAAgACAAIAAgAHAAAAAAAAAAAAAAABAAEAAoACgAOABEAEQAAAAAAAAAAAAAAHgAQABwAEgASABIAHAAAAAAAAAAAAAAAHAASABIAHAASABIAHgAAAAAAAAAAAAAAHgAQABAAEAAQABAAEAAAAAAAAAAAAAAADgAKAAoACgAKABIAHwARAAAAAAAAAAAAHgAQABAAHAAQABAAHgAAAAAAAAAAAAAAFQAVAA4ADgAVABUAFQAAAAAAAAAAAAAAHAACAAIADAACAAIAHAAAAAAAAAAAAAAAEgASABYAFgAaABoAEgAAAAAAEgAMAAAAEgASABYAFgAaABoAEgAAAAAAAAAAAAAAEgAUABgAGAAYABQAEgAAAAAAAAAAAAAADgAKAAoACgAKAAoAEgAAAAAAAAAAAAAAEQAbABUAEQARABEAEQAAAAAAAAAAAAAAEgASABIAHgASABIAEgAAAAAAAAAAAAAADAASABIAEgASABIADAAAAAAAAAAAAAAAHgASABIAEgASABIAEgAAAAAAAAAAAAAAHAASABIAHAAQABAAEAAAAAAAAAAAAAAADAASABAAEAAQABIADAAAAAAAAAAAAAAAHAAIAAgACAAIAAgACAAAAAAAAAAAAAAAEgASABIACgAEAAgAEAAAAAAAAAAAAAAABAAOABUAFQAVAA4ABAAAAAAAAAAAAAAAEgASABIADAASABIAEgAAAAAAAAAAAAAAEgASABIAEgASABIAHwABAAAAAAAAAAAAEgASABIADgACAAIAAgAAAAAAAAAAAAAAFQAVABUAFQAVABUAHwAAAAAAAAAAAAAAFQAVABUAFQAVABUAH4AAgAAAAAAAAAAAGAAIAAgADgAJAAkADgAAAAAAAAAAAAAAEQARABEAGQAVABUAGQAAAAAAAAAAAAAAEAAQABAAHAASABIAHAAAAAAAAAAAAAAADAASAAIADgACABIADAAAAAAAAAAAAAAAEgAVABUAHQAVABUAEgAAAAAAAAAAAAAADgASABIADgASABIAEgAAAAAAAAAAAAAAAAAAAAwAEgAOABIAHgAAAAAAAAAAAAAAAgAMABAAHAASABIADAAAAAAAAAAAAAAAAAAAABwAEgAcABIAHgAAAAAAAAAAAAAAAAAAAB4AEAAQABAAEAAAAAAAAAAAAAAAAAAAAA4ACgAKABIAHwARAAAAAAAAAAAAAAAAAAwAEgAeABAADAAAAAAAAAAAAAAAAAAAABUADgAOABUAFQAAAAAAAAAAAAAAAAAAABwAAgAMAAIAHAAAAAAAAAAAAAAAAAAAABIAEgAWABoAEgAAAAAAAAAAABIADAAAABIAEgAWABoAEgAAAAAAAAAAAAAAAAAAABIAFAAYABQAEgAAAAAAAAAAAAAAAAAAAA4ACgAKAAoAEgAAAAAAAAAAAAAAAAAAABEAGwAVABEAEQAAAAAAAAAAAAAAAAAAABIAEgAeABIAEgAAAAAAAAAAAAAAAAAAAAwAEgASABIADAAAAAAAAAAAAAAAAAAAAB4AEgASABIAEgAAAAAAAAAAAAAAAAAAAAwAEgASABwAEAAQAAAAAAAAAAAAAAAAAAwAEgAQABIADAAAAAAAAAAAAAAAAAAAABwACAAIAAgACAAAAAAAAAAAAAAAAAAAABIAEgAKAAQACAAQAAAAAAAAAAAABAAEAA4AFQAVABUADgAEAAQAAAAAAAAAAAAAABIAEgAMABIAEgAAAAAAAAAAAAAAAAAAABIAEgASABIAHwABAAAAAAAAAAAAAAAAABIAEgAOAAIAAgAAAAAAAAAAAAAAAAAAABUAFQAVABUAHwAAAAAAAAAAAAAAAAAAABUAFQAVABUAH4AAgAAAAAAAAAAAAAAAABgACAAMAAoADAAAAAAAAAAAAAAAAAAAABEAEQAZABUAGQAAAAAAAAAAAAAAAAAAABAAEAAcABIAHAAAAAAAAAAAAAAAAAAAAAwAEgAGABIADAAAAAAAAAAAAAAAAAAAABIAFQAdABUAEgAAAAAAAAAAAAAAAAAAAA4AEgAOABIAEgAAAAAAAAAAAAAACgAAAAwAEgAeABAADAAAAAAAAAAAAAAAAAAAAAwAEgAYABIADAAAAAAAAAAAAAAACAAAABgACAAIAAgAHAAAAAAAAAAAAAAAFAAAABgACAAIAAgAHAAAAAAAAAAAAAIAHgAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAACAB4AEAAQABAAEAAAAAAAAAAAAAAADAASABQAFgARABEAFgAAAAAAAAAAAAAACAAQABAAAAAAAAAAAAAAAAAAAAAAAAAACAAIABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgACAAQAAAAAAAAAAAACgAUABQAAAAAAAAAAAAAAAAAAAAAAAAACgAKABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoACgAUAAAAAAAAAAAAAAAAAAAAGAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFQAAAAAAAAAAAAAAAAAIAAgAEAAQAAgACAAAAAAAAAAAAAAAAAAQABAACAAIABAAEAAAAAAAAAAAAAAABwAIgB4ACAAeAAiABwAAAAAAAAAAAAAAP4A/gB+AH4AAAAAAAAAAAAAAA=="};
+
+// ======================================================================
+// Python compatibility: the badge code (comandi.py) runs on Python values
+// ======================================================================
+class PyFloat { constructor(v) { this.v = v; } }
+const isDict = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof PyFloat);
+// isinstance(v, int): JSON integers, and booleans (a subclass of int in Python)
+const isPyInt = (v) => typeof v === "number" || typeof v === "boolean";
+const cpList = (s) => Array.from(s);
+const isAlpha = (c) => /^\p{L}+$/u.test(c);
+
+function pyFloatRepr(v) {
+  if (Number.isNaN(v)) return "nan";
+  if (!Number.isFinite(v)) return v > 0 ? "inf" : "-inf";
+  const s = String(v);
+  return /^-?\d+$/.test(s) ? s + ".0" : s;
+}
+function pyStrRepr(s) {
+  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
+  let out = q;
+  for (const c of s) {
+    const cp = c.codePointAt(0);
+    if (c === "\\") out += "\\\\";
+    else if (c === q) out += "\\" + q;
+    else if (c === "\n") out += "\\n";
+    else if (c === "\r") out += "\\r";
+    else if (c === "\t") out += "\\t";
+    else if (cp < 32 || cp === 127) out += "\\x" + cp.toString(16).padStart(2, "0");
+    else out += c;
+  }
+  return out + q;
+}
+function pyRepr(v) {
+  if (typeof v === "string") return pyStrRepr(v);
+  return pyStr(v);
+}
+// str(value) as Python prints it (for messages such as "unknown type %s")
+function pyStr(v) {
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return String(v);
+  if (typeof v === "boolean") return v ? "True" : "False";
+  if (v === null || v === undefined) return "None";
+  if (v instanceof PyFloat) return pyFloatRepr(v.v);
+  if (Array.isArray(v)) return "[" + v.map(pyRepr).join(", ") + "]";
+  return "{" + Object.keys(v).map((k) => pyStrRepr(k) + ": " + pyRepr(v[k])).join(", ") + "}";
+}
+// "text %s %d %02x" % args; null when Python would raise (lingua.t then returns the bare text)
+function pyFormat(s, args) {
+  let i = 0, bad = false;
+  const out = s.replace(/%(0?\d*)([sdx%])/g, (m, w, c) => {
+    if (c === "%") return "%";
+    if (i >= args.length) { bad = true; return m; }
+    const a = args[i++];
+    if (c === "s") return pyStr(a);
+    let n = typeof a === "boolean" ? Number(a) : a instanceof PyFloat ? Math.trunc(a.v) : a;
+    if (typeof n !== "number") { bad = true; return m; }
+    let v = c === "x" ? Math.trunc(n).toString(16) : String(Math.trunc(n));
+    if (w) v = v.padStart(parseInt(w, 10), w.startsWith("0") ? "0" : " ");
+    return v;
+  });
+  return bad || i !== args.length ? null : out;
+}
+// lingua.t(): missing key -> English -> the key itself
+function bt(lang, key, ...args) {
+  const base = BADGE_LANG.en || {}, tx = BADGE_LANG[lang] || base;
+  const s = tx[key] || base[key] || key;
+  if (!args.length) return s;
+  const f = pyFormat(s, args);
+  return f === null ? s : f;
+}
+
+// json.loads() of CPython: strict JSON plus NaN/Infinity; floats kept apart from ints
+function pyJsonLoads(s) {
+  let i = 0;
+  const fail = () => { const e = new SyntaxError("JSON"); e.pos = i; throw e; };
+  const ws = () => { while (i < s.length && (s[i] === " " || s[i] === "\t" || s[i] === "\n" || s[i] === "\r")) i++; };
+  const NUM = /-?(?:0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?/y;
+  function str() {
+    i++; let out = "";
+    for (;;) {
+      if (i >= s.length) fail();
+      const c = s[i];
+      if (c === '"') { i++; return out; }
+      if (c === "\\") {
+        const e = s[i + 1];
+        const map = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+        if (e in map) { out += map[e]; i += 2; continue; }
+        if (e === "u") {
+          const h = s.slice(i + 2, i + 6);
+          if (!/^[0-9a-fA-F]{4}$/.test(h)) fail();
+          out += String.fromCharCode(parseInt(h, 16)); i += 6; continue;
+        }
+        fail();
+      }
+      if (c.charCodeAt(0) < 32) fail();
+      out += c; i++;
+    }
+  }
+  function value() {
+    ws();
+    const c = s[i];
+    if (c === '"') return str();
+    if (c === "{") {
+      i++; const o = Object.create(null); ws();
+      if (s[i] === "}") { i++; return o; }
+      for (;;) {
+        ws(); if (s[i] !== '"') fail();
+        const k = str(); ws();
+        if (s[i] !== ":") fail();
+        i++; o[k] = value(); ws();
+        if (s[i] === ",") { i++; continue; }
+        if (s[i] === "}") { i++; return o; }
+        fail();
+      }
+    }
+    if (c === "[") {
+      i++; const a = []; ws();
+      if (s[i] === "]") { i++; return a; }
+      for (;;) {
+        a.push(value()); ws();
+        if (s[i] === ",") { i++; continue; }
+        if (s[i] === "]") { i++; return a; }
+        fail();
+      }
+    }
+    if (s.startsWith("null", i)) { i += 4; return null; }
+    if (s.startsWith("true", i)) { i += 4; return true; }
+    if (s.startsWith("false", i)) { i += 5; return false; }
+    NUM.lastIndex = i;
+    const m = NUM.exec(s);
+    if (m) {
+      i += m[0].length;
+      return m[1] || m[2] ? new PyFloat(Number(m[0])) : Number(m[0]);
+    }
+    if (s.startsWith("NaN", i)) { i += 3; return new PyFloat(NaN); }
+    if (s.startsWith("Infinity", i)) { i += 8; return new PyFloat(Infinity); }
+    if (s.startsWith("-Infinity", i)) { i += 9; return new PyFloat(-Infinity); }
+    fail();
+  }
+  const v = value(); ws();
+  if (i < s.length) fail();
+  return v;
+}
+
+// Port of comandi.errore_json(): the strict check that gives the line of the error
+const PYFLOAT = /^[+-]?(?:(?:\d(?:_?\d)*)?\.\d(?:_?\d)*|\d(?:_?\d)*\.?)(?:[eE][+-]?\d(?:_?\d)*)?$|^[+-]?(?:inf|infinity|nan)$/i;
+function strictJsonError(t) {
+  let i = 0;
+  const fine = (pos, key, ...args) => ({ fine: true, pos, key, args });
+  const spazi = () => { while (i < t.length && " \t\r\n".includes(t[i])) i++; };
+  const car = () => { spazi(); if (i >= t.length) throw fine(i, "jp_trunc"); return t[i]; };
+  const atteso = (c) => { if (car() !== c) throw fine(i, "jp_expected", c); i++; };
+  function stringa() {
+    if (car() !== '"') throw fine(i, "jp_string");
+    i++;
+    while (i < t.length) {
+      const c = t[i];
+      if (c === "\\") { i += 2; continue; }
+      if (c === "\n") throw fine(i, "jp_unclosed_nl");
+      i++;
+      if (c === '"') return;
+    }
+    throw fine(i, "jp_unclosed");
+  }
+  function valore() {
+    let c = car();
+    if (c === "{") {
+      i++;
+      if (car() === "}") { i++; return; }
+      for (;;) {
+        stringa(); atteso(":"); valore();
+        c = car();
+        if (c === ",") { i++; if (car() === "}") throw fine(i, "jp_extra_comma"); }
+        else if (c === "}") { i++; return; }
+        else throw fine(i, "jp_comma_brace");
+      }
+    } else if (c === "[") {
+      i++;
+      if (car() === "]") { i++; return; }
+      for (;;) {
+        valore();
+        c = car();
+        if (c === ",") { i++; if (car() === "]") throw fine(i, "jp_extra_comma"); }
+        else if (c === "]") { i++; return; }
+        else throw fine(i, "jp_comma_bracket");
+      }
+    } else if (c === '"') {
+      stringa();
+    } else {
+      const inizio = i;
+      while (i < t.length && !" \t\r\n,]}".includes(t[i])) i++;
+      const parola = t.slice(inizio, i);
+      if (parola === "true" || parola === "false" || parola === "null") return;
+      if (!PYFLOAT.test(parola)) throw fine(inizio, "jp_value");
+    }
+  }
+  try {
+    valore(); spazi();
+    if (i < t.length) throw fine(i, "jp_after");
+    return null;
+  } catch (e) {
+    if (!e || !e.fine) throw e;
+    const riga = (t.slice(0, e.pos).match(/\n/g) || []).length + 1;
+    return { riga, key: e.key, args: e.args };
+  }
+}
+
+// ======================================================================
+// Port of comandi.py: command -> bytes for the dongle (tables from comandi.py)
+// ======================================================================
+const ALIAS = new Map(Object.entries(KB.aliases));
+const NAMED = new Map(Object.entries(KB.named));
+const MEDIA = new Map(Object.entries(KB.media));
+const MODS = new Map(Object.entries(KB.modifiers));
+const LAYOUTS = {};
+for (const [code, m] of Object.entries(KB.layouts)) LAYOUTS[code] = new Map(Object.entries(m));
+const NOTI = ["nome", "url", "apri", "attesa", "testo", "tasti", "passi"];
+
+class CmdError {
+  constructor(key, ...args) { this.key = key; this.args = args; }
+  msg(lang) { return bt(lang, this.key, ...this.args); }
+}
+const E = (key, ...args) => new CmdError(key, ...args);
+const u16 = (v) => [v & 255, (v >> 8) & 255];
+function cat(...parts) { const out = []; for (const p of parts) for (const b of p) out.push(b); return out; }
+const passoTasto = (mod, k) => [1, mod, k];
+const passoPausa = (ms) => { ms = Math.max(0, Math.min(60000, Math.trunc(Number(ms)))); return [2, ...u16(ms)]; };
+const passoMedia = (uso) => [4, ...u16(uso)];
+function passiTasti(coppie) {
+  const out = [];
+  for (let i = 0; i < coppie.length; i += 255) {
+    const blocco = coppie.slice(i, i + 255);
+    out.push(3, blocco.length);
+    for (const [mod, k] of blocco) out.push(mod, k);
+  }
+  return out;
+}
+function coppieTesto(kb, testo) {
+  const out = [];
+  for (const c of testo) {
+    if (c === "\r") continue;
+    const k = kb.get(c);
+    if (!k) throw E("ce_char", c);
+    out.push(k);
+  }
+  return out;
+}
+// str.split() without arguments (Python whitespace, built from code points)
+const PY_WS = new RegExp("[" + [9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 0x85, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006,
+  0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000].map((c) => String.fromCodePoint(c)).join("") + "]+", "u");
+const pySplit = (s) => s.split(PY_WS).filter(Boolean);
+function combinazione(kb, token) {
+  const parti = token.split("+");
+  if (parti.some((p) => p === "")) throw E("ce_combo", token);
+  const mods = parti.slice(0, -1), ultimo = parti[parti.length - 1];
+  let mod = 0;
+  for (const nome of mods) {
+    const v = MODS.get(nome.toUpperCase());
+    if (v === undefined) throw E("ce_mod", nome);
+    mod |= v;
+  }
+  const nome = ultimo.toUpperCase();
+  if (MEDIA.has(nome)) { if (mod) throw E("ce_media_mod", nome); return passoMedia(MEDIA.get(nome)); }
+  if (NAMED.has(nome)) return passoTasto(mod, NAMED.get(nome));
+  if (KB.plus.includes(nome)) { const k = kb.get("+"); return passoTasto(mod | k[0], k[1]); }
+  if (MODS.has(nome) && !mods.length) return passoTasto(MODS.get(nome), 0);
+  if (cpList(ultimo).length === 1) {
+    const k = kb.get(isAlpha(ultimo) ? ultimo.toLowerCase() : ultimo);
+    if (k) return passoTasto(mod | k[0], k[1]);
+  }
+  throw E("ce_key", ultimo);
+}
+function passiCombinazioni(kb, testo) {
+  const out = [];
+  for (const token of pySplit(testo)) out.push(...combinazione(kb, token));
+  if (!out.length) throw E("ce_nokeys");
+  return out;
+}
+const eseguiDaWinR = (kb, testo, attesa) => cat(passiCombinazioni(kb, "WIN+R"), passoPausa(600),
+  passiTasti(coppieTesto(kb, testo)), passiCombinazioni(kb, "ENTER"), passoPausa(attesa));
+// _normalizza(): keys translated to the internal (Italian) names, original names kept for messages
+function normalizza(d) {
+  const out = Object.create(null), orig = Object.create(null);
+  for (const k of Object.keys(d)) { const ik = ALIAS.has(k) ? ALIAS.get(k) : k; out[ik] = d[k]; orig[ik] = k; }
+  return [out, orig];
+}
+function stringa(cmd, chiave, orig) {
+  const v = cmd[chiave];
+  if (typeof v !== "string" || !v) throw E("ce_text", orig[chiave] ?? chiave);
+  return v;
+}
+function compila(cmd, kb) {
+  if (!isDict(cmd)) throw E("ce_obj");
+  const [c, orig] = normalizza(cmd);
+  for (const k of Object.keys(c)) if (!NOTI.includes(k)) throw E("ce_field", orig[k] ?? k);
+  if ("passi" in c) {
+    if (Object.keys(c).length > 2) throw E("ce_steps_alone");
+    return compilaPassi(c.passi, kb);
+  }
+  let out = [];
+  if ("url" in c) out = cat(out, eseguiDaWinR(kb, stringa(c, "url", orig), 300));
+  if ("apri" in c) {
+    const attesa = "attesa" in c ? c.attesa : KB.openWait;
+    if (!isPyInt(attesa)) throw E("ce_wait");
+    out = cat(out, eseguiDaWinR(kb, stringa(c, "apri", orig), attesa));
+  }
+  if ("testo" in c) out = cat(out, passiTasti(coppieTesto(kb, stringa(c, "testo", orig))));
+  if ("tasti" in c) out = cat(out, passiCombinazioni(kb, stringa(c, "tasti", orig)));
+  if (!out.length) throw E("ce_empty");
+  return out;
+}
+function compilaPassi(passi, kb) {
+  if (!Array.isArray(passi) || !passi.length) throw E("ce_steps_list");
+  let out = [];
+  passi.forEach((p, idx) => {
+    const n = idx + 1;
+    if (!Array.isArray(p) || p.length !== 2) throw E("ce_step_pair", n);
+    let [tipo, valore] = p;
+    if (typeof tipo === "string" && ALIAS.has(tipo)) tipo = ALIAS.get(tipo);
+    if (tipo === "pausa") {
+      if (!isPyInt(valore)) throw E("ce_step_pause", n);
+      out = cat(out, passoPausa(valore));
+      return;
+    }
+    if (typeof valore !== "string" || !valore) throw E("ce_step_value", n);
+    if (tipo === "tasti") out = cat(out, passiCombinazioni(kb, valore));
+    else if (tipo === "testo") out = cat(out, passiTasti(coppieTesto(kb, valore)));
+    else if (tipo === "url") out = cat(out, eseguiDaWinR(kb, valore, 300));
+    else if (tipo === "apri") out = cat(out, eseguiDaWinR(kb, valore, KB.openWait));
+    else throw E("ce_step_type", n, p[0]);
+  });
+  return out;
+}
+function descrizione(cmd, lang) {
+  if (!isDict(cmd)) return "";
+  const [c] = normalizza(cmd);
+  if (typeof c.url === "string") return bt(lang, "ds_url", c.url);
+  if (typeof c.apri === "string") return bt(lang, "testo" in c ? "ds_open_text" : "ds_open", c.apri);
+  if (typeof c.tasti === "string") return bt(lang, "ds_keys", c.tasti);
+  if (typeof c.testo === "string") {
+    const t = cpList(c.testo.replace(/\n/g, " "));
+    return bt(lang, "ds_text", t.length <= 30 ? t.join("") : t.slice(0, 30).join("") + "...");
+  }
+  if (Array.isArray(c.passi)) return bt(lang, "ds_steps", c.passi.length);
+  return "";
+}
+// One command as the badge sees it: {bytes, error (CmdError)}
+function compileSafe(raw, layout) {
+  try {
+    const bytes = compila(raw, LAYOUTS[layout]);
+    if (bytes.length > KB.maxPayload) return { bytes, error: E("ce_too_long") };
+    return { bytes, error: null };
+  } catch (e) {
+    if (e instanceof CmdError) return { bytes: null, error: e };
+    throw e;
+  }
+}
+// comandi.carica() on an already parsed value -> {groups} or {error}
+function caricaObj(dati, layout, lang) {
+  if (!isDict(dati)) return { error: bt(lang, "cj_no_groups") };
+  [dati] = normalizza(dati);
+  if (!Array.isArray(dati.gruppi)) return { error: bt(lang, "cj_no_groups") };
+  const groups = [];
+  for (let gi = 1; gi <= dati.gruppi.length; gi++) {
+    let g = dati.gruppi[gi - 1];
+    if (isDict(g)) [g] = normalizza(g);
+    if (!isDict(g) || !Array.isArray(g.comandi)) return { error: bt(lang, "cj_group_no_cmds", gi) };
+    const nome = typeof g.nome === "string" ? g.nome : bt(lang, "cj_group_name", gi);
+    const items = g.comandi.map((c, idx) => {
+      const cn = isDict(c) ? normalizza(c)[0] : null;
+      const name = cn && typeof cn.nome === "string" ? cn.nome : bt(lang, "cj_cmd_name", idx + 1);
+      const r = compileSafe(c, layout);
+      return r.error
+        ? { name, bytes: null, error: r.error, err: r.error.msg(lang), info: "" }
+        : { name, bytes: r.bytes, error: null, err: null, info: descrizione(c, lang) };
+    });
+    groups.push({ name: nome, items });
+  }
+  if (!groups.length) return { error: bt(lang, "cj_no_group"), noGroup: true };
+  return { groups };
+}
+// comandi.carica(text)
+function carica(text, layout, lang) {
+  const se = strictJsonError(text);
+  if (se) return { error: bt(lang, "cj_line", se.riga, bt(lang, se.key, ...se.args)), line: se.riga };
+  let dati;
+  try { dati = pyJsonLoads(text); } catch (e) { return { error: bt(lang, "cj_invalid") }; }
+  return caricaObj(dati, layout, lang);
+}
+
+// ======================================================================
+// Document model (what the forms edit) <-> raw JSON value
+// ======================================================================
+const IT2EN = {};
+for (const [en, it] of Object.entries(KB.aliases)) IT2EN[it] = en;
+const keyName = (lang, it) => (lang === "en" ? IT2EN[it] || it : it);
+const STEP_TYPES = ["tasti", "testo", "pausa", "url", "apri"];
+const SIMPLE_FIELDS = ["url", "apri", "attesa", "testo", "tasti"];
+
+// A command the forms can edit, or {kind: "raw"} kept exactly as in the file.
+function cmdFromRaw(raw) {
+  const asRaw = { kind: "raw", raw };
+  if (!isDict(raw)) return asRaw;
+  const fields = Object.create(null), extra = [];
+  for (const k of Object.keys(raw)) {
+    const ik = ALIAS.has(k) ? ALIAS.get(k) : k;
+    if (NOTI.includes(ik)) { if (ik in fields) return asRaw; fields[ik] = raw[k]; }
+    else extra.push([k, raw[k]]);
+  }
+  // an empty text is an error on the badge: kept as JSON so the form never changes its meaning
+  if ("nome" in fields && (typeof fields.nome !== "string" || fields.nome === "")) return asRaw;
+  const name = fields.nome ?? "";
+  if ("passi" in fields) {
+    if (SIMPLE_FIELDS.some((f) => f in fields) || !Array.isArray(fields.passi)) return asRaw;
+    const steps = [];
+    for (const p of fields.passi) {
+      if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== "string") return asRaw;
+      const type = ALIAS.has(p[0]) ? ALIAS.get(p[0]) : p[0];
+      if (!STEP_TYPES.includes(type)) return asRaw;
+      if (type === "pausa" ? typeof p[1] !== "number" : typeof p[1] !== "string" || p[1] === "") return asRaw;
+      steps.push({ type, value: p[1] });
+    }
+    return { kind: "macro", name, steps, extra };
+  }
+  for (const f of ["url", "apri", "testo", "tasti"]) if (f in fields && (typeof fields[f] !== "string" || fields[f] === "")) return asRaw;
+  if ("attesa" in fields && typeof fields.attesa !== "number") return asRaw;
+  return {
+    kind: "simple", name, url: fields.url ?? "", apri: fields.apri ?? "", attesa: fields.attesa ?? null,
+    testo: fields.testo ?? "", tasti: fields.tasti ?? "", extra,
+  };
+}
+function cmdToRaw(cmd, lang) {
+  if (cmd.kind === "raw") return cmd.raw;
+  const o = {};
+  if (cmd.name) o[keyName(lang, "nome")] = cmd.name;
+  if (cmd.kind === "macro") {
+    o[keyName(lang, "passi")] = cmd.steps.map((s) => [keyName(lang, s.type), s.value]);
+  } else {
+    for (const f of SIMPLE_FIELDS) {
+      const v = cmd[f];
+      if (f === "attesa" ? v !== null && v !== undefined : v) o[keyName(lang, f)] = v;
+    }
+  }
+  for (const [k, v] of cmd.extra) o[k] = v;
+  return o;
+}
+function docFromRaw(raw) {
+  // raw already passed caricaObj(): a dict with a list of groups that each have a list of commands
+  const keyLang = "gruppi" in raw && !("groups" in raw) ? "it" : "en";
+  const [top] = normalizza(raw);
+  const extraTop = Object.keys(raw).filter((k) => (ALIAS.get(k) ?? k) !== "gruppi").map((k) => [k, raw[k]]);
+  const groups = top.gruppi.map((g) => {
+    const extra = [];
+    let name = "", commands = [];
+    for (const k of Object.keys(g)) {
+      const ik = ALIAS.get(k) ?? k;
+      if (ik === "nome" && typeof g[k] === "string") name = g[k];
+      else if (ik === "comandi") commands = g[k].map(cmdFromRaw);
+      else if (ik !== "nome") extra.push([k, g[k]]);
+    }
+    return { name, extra, commands };
+  });
+  return { keyLang, extraTop, groups };
+}
+function groupToRaw(g, lang) {
+  const o = {};
+  if (g.name) o[keyName(lang, "nome")] = g.name;
+  for (const [k, v] of g.extra) o[k] = v;
+  o[keyName(lang, "comandi")] = g.commands.map((c) => cmdToRaw(c, lang));
+  return o;
+}
+function docToRaw(doc) {
+  const o = { [keyName(doc.keyLang, "gruppi")]: doc.groups.map((g) => groupToRaw(g, doc.keyLang)) };
+  for (const [k, v] of doc.extraTop) o[k] = v;
+  return o;
+}
+// JSON text: one command per line, like the examples, so it stays easy to edit by hand
+function jsonInline(v) {
+  if (v === null) return "null";
+  if (typeof v === "boolean") return String(v);
+  if (typeof v === "number") return String(v);
+  if (v instanceof PyFloat) return Number.isNaN(v.v) ? "NaN" : !Number.isFinite(v.v) ? (v.v > 0 ? "Infinity" : "-Infinity") : pyFloatRepr(v.v);
+  if (typeof v === "string") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(jsonInline).join(", ") + "]";
+  return "{" + Object.keys(v).map((k) => JSON.stringify(k) + ": " + jsonInline(v[k])).join(", ") + "}";
+}
+function docToText(doc) {
+  const L = doc.keyLang, raw = docToRaw(doc), gk = keyName(L, "gruppi"), ck = keyName(L, "comandi");
+  const lines = ["{"];
+  const topKeys = Object.keys(raw);
+  topKeys.forEach((k, ti) => {
+    const last = ti === topKeys.length - 1 ? "" : ",";
+    if (k !== gk) { lines.push(`  ${JSON.stringify(k)}: ${jsonInline(raw[k])}${last}`); return; }
+    if (!raw[k].length) { lines.push(`  ${JSON.stringify(k)}: []${last}`); return; }
+    lines.push(`  ${JSON.stringify(k)}: [`);
+    raw[k].forEach((g, gi) => {
+      lines.push("    {");
+      const gKeys = Object.keys(g);
+      gKeys.forEach((gkk, i) => {
+        const glast = i === gKeys.length - 1 ? "" : ",";
+        if (gkk !== ck || !g[gkk].length) { lines.push(`      ${JSON.stringify(gkk)}: ${jsonInline(g[gkk])}${glast}`); return; }
+        lines.push(`      ${JSON.stringify(gkk)}: [`);
+        g[gkk].forEach((c, ci) => lines.push("        " + jsonInline(c) + (ci === g[gkk].length - 1 ? "" : ",")));
+        lines.push("      ]" + glast);
+      });
+      lines.push("    }" + (gi === raw[k].length - 1 ? "" : ","));
+    });
+    lines.push("  ]" + last);
+  });
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+// Simple command -> equivalent macro (same bytes for the dongle)
+function simpleToSteps(cmd) {
+  const steps = [];
+  if (cmd.url) steps.push({ type: "url", value: cmd.url });
+  if (cmd.apri) {
+    const w = cmd.attesa ?? KB.openWait;
+    if (w === KB.openWait) steps.push({ type: "apri", value: cmd.apri });
+    else steps.push({ type: "tasti", value: "WIN+R" }, { type: "pausa", value: 600 }, { type: "testo", value: cmd.apri },
+      { type: "tasti", value: "ENTER" }, { type: "pausa", value: w });
+  }
+  if (cmd.testo) steps.push({ type: "testo", value: cmd.testo });
+  if (cmd.tasti) steps.push({ type: "tasti", value: cmd.tasti });
+  return steps;
+}
+// Macro -> simple, only when the order url, open, text, keys is respected (no pauses)
+function stepsToSimple(steps) {
+  const order = ["url", "apri", "testo", "tasti"], out = { url: "", apri: "", attesa: null, testo: "", tasti: "" };
+  let last = -1;
+  for (const s of steps) {
+    const i = order.indexOf(s.type);
+    if (i <= last || s.value === "") return null;
+    out[s.type] = s.value; last = i;
+  }
+  return out;
+}
+
+// ======================================================================
+// Badge pixel fonts (.ppf) and the Presentator screens
+// ======================================================================
+function b64ToBytes(b64) { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+function parsePPF(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== "ppf!") throw new Error("ppf");
+  const count = dv.getUint32(6), width = dv.getUint16(10), height = dv.getUint16(12);
+  const bpr = (width + 7) >> 3, size = bpr * height;
+  let off = 46;
+  const glyphs = new Map();
+  const table = [];
+  for (let i = 0; i < count; i++) { table.push([dv.getUint32(off), dv.getUint16(off + 4)]); off += 6; }
+  table.forEach(([cp, w], i) => glyphs.set(cp, { w, data: u8.subarray(off + i * size, off + (i + 1) * size) }));
+  return { width, height, bpr, glyphs };
+}
+const FONTS = {};
+for (const [name, b64] of Object.entries(FONT_DATA)) FONTS[name] = parsePPF(b64ToBytes(b64));
+const F_TESTO = FONTS.nope, F_TITOLO = FONTS.yesterday, F_PICCOLO = FONTS.sins;
+const hasGlyph = (font, c) => c === " " || font.glyphs.has(c.codePointAt(0));
+
+const W = 320, H = 240;
+const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
+const BG_COLOR = rgb(18, 22, 34), PANEL_COLOR = rgb(36, 46, 70), SEL_COLOR = rgb(60, 78, 120);
+const TEXT_COLOR = rgb(240, 244, 250), DIM_TEXT_COLOR = rgb(150, 162, 185), OK_COLOR = rgb(70, 205, 120);
+const WAIT_COLOR = rgb(245, 170, 50), ERR_COLOR = rgb(235, 80, 70), CHIP_COLOR = rgb(255, 120, 40), CHIP_TEXT = rgb(18, 22, 34);
+const FH_PICCOLO = F_PICCOLO.height;
+const HEADER_Y = 4, HEADER_H = 42, BODY_Y = 50, RIGA_LISTA = 24;
+const CHIP_H = FH_PICCOLO + 5, RIGA_LEGENDA = CHIP_H + FH_PICCOLO + 8, RIGA_LEGENDA_CORTA = CHIP_H + 6;
+
+// picovector pixel_font_t: space = width / 3, every glyph advances by its width + 1
+function larghezza(msg, font = F_TESTO) {
+  let caret = 0, w = 0;
+  for (const c of msg) {
+    if (c === " ") { caret += Math.floor(font.width / 3); continue; }
+    const g = font.glyphs.get(c.codePointAt(0));
+    if (g) { caret += g.w + 1; w = caret; }
+  }
+  return w;
+}
+function testo(ctx, msg, x, y, font = F_TESTO, color = TEXT_COLOR) {
+  ctx.fillStyle = color;
+  for (const c of msg) {
+    if (c === " ") { x += Math.floor(font.width / 3); continue; }
+    const g = font.glyphs.get(c.codePointAt(0));
+    if (!g) continue;
+    for (let r = 0; r < font.height; r++)
+      for (let col = 0; col < g.w; col++)
+        if ((g.data[r * font.bpr + (col >> 3)] >> (7 - (col & 7))) & 1) ctx.fillRect(x + col, y + r, 1, 1);
+    x += g.w + 1;
+  }
+}
+const testoDestra = (ctx, msg, xr, y, f, col) => testo(ctx, msg, xr - larghezza(msg, f), y, f, col);
+const testoCentro = (ctx, msg, y, f, col) => testo(ctx, msg, Math.floor((W - larghezza(msg, f)) / 2), y, f, col);
+function taglia(msg, maxW, f = F_TESTO) {
+  if (larghezza(msg, f) <= maxW) return msg;
+  let cps = cpList(msg);
+  while (cps.length && larghezza(cps.join("") + "...", f) > maxW) cps.pop();
+  return cps.join("") + "...";
+}
+const isTruncated = (msg, maxW, f) => larghezza(msg, f) > maxW;
+function pannello(ctx, x, y, w, h, r, col) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+}
+function rect(ctx, x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
+
+function legendaVoci(lang, pv, view) {
+  const t = (k) => bt(lang, k);
+  if (view.error) return [["A", t("lg_menu")], ["B", t("lg_reload")]];
+  if (pv.screen === "groups") return [[t("btn_updown"), t("lg_scroll")], ["B", t("lg_open_group")], ["A", t("lg_menu")]];
+  if (pv.active) return [["A", t("lg_cancel")]];
+  return [[t("btn_updown"), t("lg_scroll")], ["B", t("lg_send")], ["A", t("lg_groups")]];
+}
+function disegnaLista(ctx, righe, sel, y0, nVis, alt) {
+  if (!righe.length) return;
+  const primo = Math.min(Math.max(0, sel - Math.floor(nVis / 2)), Math.max(0, righe.length - nVis));
+  for (let k = 0; k < nVis; k++) {
+    const i = primo + k;
+    if (i >= righe.length) break;
+    const y = y0 + k * alt;
+    const [msg, col] = righe[i];
+    if (i === sel) pannello(ctx, 12, y, W - 24, alt - 2, 6, SEL_COLOR);
+    testo(ctx, taglia(msg, W - 60, F_TITOLO), 22, y + 1, F_TITOLO, col);
+  }
+  if (primo > 0) testo(ctx, "^", W - 26, y0 + 1, F_TITOLO, DIM_TEXT_COLOR);
+  if (primo + nVis < righe.length) testo(ctx, "v", W - 26, y0 + (nVis - 1) * alt + 1, F_TITOLO, DIM_TEXT_COLOR);
+}
+function wrapText(msg, maxW, font) {
+  const lines = [];
+  for (const para of msg.split("\n")) {
+    let cur = "";
+    for (const word of para.split(" ")) {
+      const next = cur ? cur + " " + word : word;
+      if (cur && larghezza(next, font) > maxW) { lines.push(cur); cur = word; } else cur = next;
+    }
+    lines.push(cur);
+  }
+  return lines;
+}
+// One frame of the Presentator (screens "Send commands" and "Commands > group")
+function renderBadge(ctx, view, pv, lang) {
+  const t = (k, ...a) => bt(lang, k, ...a);
+  const voci = legendaVoci(lang, pv, view);
+  const righeLeg = [];
+  for (let r = 0; r < Math.min(voci.length, 6); r += 3) righeLeg.push(voci.slice(r, r + 3));
+  const LEGEND_Y = H - 4 - (6 + righeLeg.length * RIGA_LEGENDA_CORTA);
+  const BODY_H = LEGEND_Y - 4 - BODY_Y;
+  ctx.fillStyle = BG_COLOR; ctx.fillRect(0, 0, W, H);
+
+  // header: title, battery (on USB), dongle status
+  pannello(ctx, 8, HEADER_Y, W - 16, HEADER_H, 10, PANEL_COLOR);
+  const g = view.groups && view.groups[pv.g];
+  const titolo = pv.screen === "items" && g ? taglia(t("title_items", g.name), 190, F_TITOLO) : t("title_groups");
+  testo(ctx, titolo, 18, HEADER_Y + 7, F_TITOLO, TEXT_COLOR);
+  const bx = W - 18 - 26, by = HEADER_Y + 7 + 3;
+  pannello(ctx, bx, by, 22, 11, 2, DIM_TEXT_COLOR); rect(ctx, bx + 22, by + 3, 3, 5, DIM_TEXT_COLOR);
+  rect(ctx, bx + 1, by + 1, 20, 9, PANEL_COLOR); rect(ctx, bx + 2, by + 2, 18, 7, OK_COLOR);
+  testoDestra(ctx, "USB", bx - 6, by - 2, F_TITOLO, TEXT_COLOR);
+  ctx.fillStyle = OK_COLOR; ctx.beginPath(); ctx.arc(24, HEADER_Y + 31, 4, 0, Math.PI * 2); ctx.fill();
+  testo(ctx, taglia(t("st_ready"), W - 60, F_PICCOLO), 34, HEADER_Y + 31 - Math.floor(FH_PICCOLO / 2), F_PICCOLO, OK_COLOR);
+
+  if (view.error) {
+    testo(ctx, t("cmds_error_title"), 20, BODY_Y + 8, F_TITOLO, ERR_COLOR);
+    wrapText(view.error, W - 40, F_TESTO).slice(0, Math.floor(60 / F_TESTO.height))
+      .forEach((line, i) => testo(ctx, line, 20, BODY_Y + 30 + i * F_TESTO.height, F_TESTO, TEXT_COLOR));
+    testo(ctx, t("cmds_error_hint"), 20, BODY_Y + 96, F_TESTO, DIM_TEXT_COLOR);
+  } else if (pv.screen === "groups") {
+    const righe = view.groups.map((gr) => [`${gr.name}  (${gr.items.length})`, TEXT_COLOR]);
+    disegnaLista(ctx, righe, pv.g, BODY_Y + 2, Math.floor((BODY_H - 4) / RIGA_LISTA), RIGA_LISTA);
+  } else if (pv.active) {
+    pannello(ctx, 8, BODY_Y, W - 16, BODY_H - 4, 12, PANEL_COLOR);
+    const fase = t("ph_run"), scale = 2;
+    // size 2: every pixel doubled
+    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = 40;
+    const tctx = tmp.getContext("2d");
+    testo(tctx, fase, 0, 0, F_TITOLO, WAIT_COLOR);
+    const fw = larghezza(fase, F_TITOLO) * scale;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, W, 20, Math.floor((W - fw) / 2), BODY_Y + Math.floor(BODY_H / 2) - 26, W * scale, 40);
+    testoCentro(ctx, taglia(pv.active, W - 60, F_TITOLO), BODY_Y + Math.floor(BODY_H / 2) + 8, F_TITOLO, TEXT_COLOR);
+  } else if (g) {
+    const righe = g.items.map((v) => [v.name, v.err ? ERR_COLOR : TEXT_COLOR]);
+    disegnaLista(ctx, righe, pv.i, BODY_Y + 2, Math.floor((BODY_H - 18) / RIGA_LISTA), RIGA_LISTA);
+    const v = g.items[pv.i];
+    if (v) {
+      const info = v.err ? t("item_error", v.err) : v.info;
+      testo(ctx, taglia(info, W - 40), 20, BODY_Y + BODY_H - 12, F_TESTO, v.err ? ERR_COLOR : DIM_TEXT_COLOR);
+    }
+  }
+
+  // legend
+  pannello(ctx, 8, LEGEND_Y, W - 16, H - LEGEND_Y - 4, 10, PANEL_COLOR);
+  const colW = Math.floor((W - 24) / 3);
+  let y = LEGEND_Y + 5;
+  for (const riga of righeLeg) {
+    riga.forEach(([tasto, azione], c) => {
+      const x = 14 + c * colW, w = larghezza(tasto, F_PICCOLO) + 8;
+      pannello(ctx, x, y, w, CHIP_H, 3, CHIP_COLOR);
+      testo(ctx, tasto, x + 4, y + 2, F_PICCOLO, CHIP_TEXT);
+      testo(ctx, taglia(azione, colW - w - 8, F_PICCOLO), x + w + 4, y + 2, F_PICCOLO, TEXT_COLOR);
+    });
+    y += RIGA_LEGENDA_CORTA;
+  }
+
+  // toast: replaces the last line of the body
+  if (pv.toast) {
+    const ty = BODY_Y + BODY_H - 18;
+    rect(ctx, 8, ty, W - 16, 22, BG_COLOR);
+    testoCentro(ctx, taglia(pv.toast.text, W - 40, F_TITOLO), ty + 1, F_TITOLO, pv.toast.color);
+  }
+}
+
+// ======================================================================
+// Interface texts
+// ======================================================================
+const I18N = {
+  it: {
+    "meta.desc": "Editor visuale di comandi.json per l'app Presentator del Tufty 2350, con controllo degli errori e anteprima fedele al badge.",
+    "btn.openDir": "Apri cartella app…", "btn.openDir.t": "Scegli la cartella apps/presentator, anche sul badge collegato via USB",
+    "btn.openFile": "Apri file…", "btn.new": "Nuovo", "btn.new.t": "Ricomincia dall'esempio",
+    "btn.save": "Salva", "btn.download": "Scarica", "btn.png": "Salva immagine",
+    "lang.group": "Lingua dell'interfaccia",
+    "groups": "Gruppi", "groups.empty": "Nessun gruppo", "cmds.in": "Comandi in «{name}»", "cmds": "Comandi", "cmds.empty": "Nessun comando",
+    "op.add": "+ Nuovo", "op.dup": "Duplica", "op.del": "Elimina", "op.up": "Sposta su", "op.down": "Sposta giù",
+    "nav.hint": "L'ordine qui è quello del menu «Invia comandi» del badge.",
+    "screen": "Anteprima dello schermo del badge", "k.up": "Su", "k.down": "Giù", "k.a": "A: indietro", "k.b": "B: apri / invia",
+    "opt.layout": "Tastiera del PC", "opt.layout.note": "Serve solo per i controlli: sul badge si sceglie in «Lingua e tastiera» e deve essere la stessa del PC.",
+    "opt.keyLang": "Chiavi nel file", "opt.zoom": "Zoom",
+    "lay.it": "Italiana (IT)", "lay.us": "Inglese USA (US)", "lay.uk": "Inglese UK (UK)",
+    "source.none": "nessun file", "source.dirty": "modificato",
+    "src.start": "esempio (non ancora salvato)", "src.example": "nuovo, dall'esempio", "src.file": "{name} (salvataggio = download)",
+    "src.dirDirect": "{name}/comandi.json{ex}", "src.readExample": " (letto dall'esempio)", "src.dirDownload": "{name} (salvataggio = download)",
+    "src.raw": "{name}: JSON da correggere",
+    "toast.opened": "Aperto {file}: {g} gruppi, {n} comandi", "toast.noApp": "Non è la cartella del Presentator: scegli apps/presentator (deve contenere comandi.py).",
+    "toast.dirFail": "Impossibile aprire la cartella: {msg}", "toast.saved": "Salvato comandi.json", "toast.saveFail": "Salvataggio non riuscito ({msg}): scarico il file.",
+    "toast.dl": "comandi.json scaricato: copialo in apps/presentator sul badge (Disk Mode).", "toast.png": "Immagine salvata",
+    "confirm.discard": "Ci sono modifiche non salvate. Continuare e perderle?",
+    "confirm.errors": "{n} comandi hanno errori: sul badge compariranno in rosso e non si potranno inviare. Salvare comunque?",
+    "confirm.delGroup": "Eliminare il gruppo «{name}» e i suoi {n} comandi?",
+    "confirm.toSimple": "Questi passi non si possono scrivere come comando semplice. Passare alla modalità semplice e perderli?",
+    "err.denied": "permesso negato",
+    "raw.title": "Il file non è un JSON valido per il badge", "raw.intro": "Il badge mostrerebbe questo errore. Correggi il testo qui sotto e premi «Riprova»; oppure ricomincia dall'esempio.",
+    "raw.retry": "Riprova", "raw.line": "Vai alla riga {n}",
+    "g.legend": "Gruppo", "g.pick": "Scegli un comando nell'elenco a sinistra per modificarlo, o premi B sul badge qui accanto.", "g.emptyHint": "Il gruppo è vuoto: aggiungi un comando con «+ Nuovo» sotto l'elenco dei comandi.", "g.name": "Nome del gruppo", "g.nameDefault": "Vuoto: il badge mostra «{def}»",
+    "c.legend": "Comando", "c.sub": "{n}° di {tot} nel gruppo", "c.name": "Nome", "c.nameDefault": "Vuoto: il badge mostra «{def}»",
+    "c.mode": "Tipo", "c.simple": "Semplice", "c.macro": "Macro (passi)",
+    "c.simple.note": "Le parti compilate vengono eseguite in quest'ordine: indirizzo, programma, testo, tasti.",
+    "c.macro.note": "I passi vengono eseguiti uno dopo l'altro, nell'ordine dell'elenco.",
+    "f.url": "Apri indirizzo", "f.url.ph": "https://…", "f.apri": "Avvia programma", "f.apri.ph": "notepad, calc, mspaint…",
+    "f.attesa": "Attesa dopo l'avvio", "f.attesa.ph": "1000", "f.attesa.note": "Millisecondi prima di continuare (predefinito 1000).",
+    "f.testo": "Scrivi testo", "f.tasti": "Premi tasti", "f.tasti.ph": "CTRL+C  WIN+D  ENTER…",
+    "f.tasti.note": "Combinazioni separate da spazi; il tasto + si scrive PLUS.",
+    "f.how": "Win+R, il testo, Invio: funziona con indirizzi web, cartelle e programmi.",
+    "st.add": "+ Passo", "st.up": "Su", "st.down": "Giù", "st.del": "Elimina passo",
+    "st.tasti": "Premi tasti", "st.testo": "Scrivi testo", "st.pausa": "Pausa (ms)", "st.url": "Apri indirizzo", "st.apri": "Avvia programma",
+    "st.apri.note": "Attende 1000 ms dopo l'avvio.",
+    "pal.title": "Inserisci nel campo dei tasti selezionato:", "pal.mods": "Modificatori", "pal.keys": "Tasti", "pal.fn": "Funzione", "pal.media": "Multimediali",
+    "c.move": "Sposta nel gruppo", "c.extra": "Campi sconosciuti (il badge li rifiuta)", "c.extra.del": "Rimuovi",
+    "c.raw": "JSON del comando", "c.raw.note": "Questo comando non si può modificare con il modulo: correggi il JSON. Quando torna valido si apre il modulo.",
+    "c.raw.bad": "JSON non valido",
+    "s.ok": "Pronto per il badge", "s.err": "Errore: {msg}", "s.size": "{n} / {max} byte", "s.compat": "Tastiere:",
+    "s.desc": "Sul badge: {d}",
+    "chars.layout": "Caratteri che la tastiera {lay} non sa scrivere: {list}",
+    "chars.font": "Il font del badge non ha: {list} (non compariranno)",
+    "w.trunc": "Nome lungo: sul badge diventa «{t}»",
+    "w.title": "Nome lungo: nel titolo diventa «{t}»",
+    "w.noName": "Senza nome: il badge mostra «{def}»",
+    "w.noGroups": "Nessun gruppo: il badge mostra un errore.",
+    "w.emptyGroup": "Gruppo «{g}» vuoto.",
+    "w.cmdErr": "{g} › {c}: {msg}",
+    "w.raw": "{g} › {c}: modificabile solo come JSON",
+    "facts": "{g} gruppi · {n} comandi · {e} con errori · tastiera {lay}",
+    "new.group": "Nuovo gruppo", "new.cmd": "Nuovo comando", "copy": "{name} (copia)",
+    "sel.none": "Scegli o crea un gruppo a sinistra.",
+    "foot.1": "Editor per l'app Presentator del <a href=\"https://github.com/carlopug/tufty2350-apps\">Tufty 2350</a>. Funziona offline, i file non lasciano il computer. Con Chrome o Edge salva direttamente nella cartella dell'app (anche sul badge in Disk Mode); gli altri browser scaricano <code>comandi.json</code>.",
+    "foot.2": "Controlli e anteprima usano le tabelle di tastiera e i messaggi dell'app stessa. Font del badge (nope, yesterday, sins): © Pimoroni, licenza MIT.",
+  },
+  en: {
+    "meta.desc": "Visual editor for the comandi.json of the Tufty 2350 Presentator app, with error checks and a badge-faithful preview.",
+    "btn.openDir": "Open app folder…", "btn.openDir.t": "Pick the apps/presentator folder, also on the badge connected via USB",
+    "btn.openFile": "Open file…", "btn.new": "New", "btn.new.t": "Start again from the example",
+    "btn.save": "Save", "btn.download": "Download", "btn.png": "Save image",
+    "lang.group": "Interface language",
+    "groups": "Groups", "groups.empty": "No groups", "cmds.in": "Commands in “{name}”", "cmds": "Commands", "cmds.empty": "No commands",
+    "op.add": "+ New", "op.dup": "Duplicate", "op.del": "Delete", "op.up": "Move up", "op.down": "Move down",
+    "nav.hint": "This is the order of the badge's “Send commands” menu.",
+    "screen": "Preview of the badge screen", "k.up": "Up", "k.down": "Down", "k.a": "A: back", "k.b": "B: open / send",
+    "opt.layout": "PC keyboard", "opt.layout.note": "Only used for the checks: on the badge it is set in “Language and keyboard” and must match the PC.",
+    "opt.keyLang": "Keys in the file", "opt.zoom": "Zoom",
+    "lay.it": "Italian (IT)", "lay.us": "US English (US)", "lay.uk": "UK English (UK)",
+    "source.none": "no file", "source.dirty": "modified",
+    "src.start": "example (not saved yet)", "src.example": "new, from the example", "src.file": "{name} (save = download)",
+    "src.dirDirect": "{name}/comandi.json{ex}", "src.readExample": " (read from the example)", "src.dirDownload": "{name} (save = download)",
+    "src.raw": "{name}: JSON to fix",
+    "toast.opened": "Opened {file}: {g} groups, {n} commands", "toast.noApp": "This isn't the Presentator folder: pick apps/presentator (it must contain comandi.py).",
+    "toast.dirFail": "Can't open the folder: {msg}", "toast.saved": "Saved comandi.json", "toast.saveFail": "Saving failed ({msg}): downloading the file instead.",
+    "toast.dl": "comandi.json downloaded: copy it to apps/presentator on the badge (Disk Mode).", "toast.png": "Image saved",
+    "confirm.discard": "There are unsaved changes. Continue and lose them?",
+    "confirm.errors": "{n} commands have errors: the badge will show them in red and won't send them. Save anyway?",
+    "confirm.delGroup": "Delete the group “{name}” and its {n} commands?",
+    "confirm.toSimple": "These steps can't be written as a simple command. Switch to simple mode and lose them?",
+    "err.denied": "permission denied",
+    "raw.title": "The file isn't valid JSON for the badge", "raw.intro": "The badge would show this error. Fix the text below and press “Retry”, or start again from the example.",
+    "raw.retry": "Retry", "raw.line": "Go to line {n}",
+    "g.legend": "Group", "g.pick": "Pick a command in the list on the left to edit it, or press B on the badge here.", "g.emptyHint": "The group is empty: add a command with “+ New” under the command list.", "g.name": "Group name", "g.nameDefault": "Empty: the badge shows “{def}”",
+    "c.legend": "Command", "c.sub": "{n} of {tot} in the group", "c.name": "Name", "c.nameDefault": "Empty: the badge shows “{def}”",
+    "c.mode": "Type", "c.simple": "Simple", "c.macro": "Macro (steps)",
+    "c.simple.note": "The filled-in parts run in this order: address, program, text, keys.",
+    "c.macro.note": "The steps run one after the other, in list order.",
+    "f.url": "Open address", "f.url.ph": "https://…", "f.apri": "Start program", "f.apri.ph": "notepad, calc, mspaint…",
+    "f.attesa": "Wait after start", "f.attesa.ph": "1000", "f.attesa.note": "Milliseconds before going on (default 1000).",
+    "f.testo": "Type text", "f.tasti": "Press keys", "f.tasti.ph": "CTRL+C  WIN+D  ENTER…",
+    "f.tasti.note": "Combinations separated by spaces; the + key is written PLUS.",
+    "f.how": "Win+R, the text, Enter: works with web addresses, folders and programs.",
+    "st.add": "+ Step", "st.up": "Up", "st.down": "Down", "st.del": "Delete step",
+    "st.tasti": "Press keys", "st.testo": "Type text", "st.pausa": "Pause (ms)", "st.url": "Open address", "st.apri": "Start program",
+    "st.apri.note": "Waits 1000 ms after the start.",
+    "pal.title": "Insert into the selected keys field:", "pal.mods": "Modifiers", "pal.keys": "Keys", "pal.fn": "Function", "pal.media": "Media",
+    "c.move": "Move to group", "c.extra": "Unknown fields (the badge rejects them)", "c.extra.del": "Remove",
+    "c.raw": "Command JSON", "c.raw.note": "This command can't be edited with the form: fix the JSON. The form opens once it is valid.",
+    "c.raw.bad": "Invalid JSON",
+    "s.ok": "Ready for the badge", "s.err": "Error: {msg}", "s.size": "{n} / {max} bytes", "s.compat": "Keyboards:",
+    "s.desc": "On the badge: {d}",
+    "chars.layout": "Characters the {lay} keyboard can't type: {list}",
+    "chars.font": "The badge font lacks: {list} (they won't show)",
+    "w.trunc": "Long name: on the badge it becomes “{t}”",
+    "w.title": "Long name: in the title it becomes “{t}”",
+    "w.noName": "No name: the badge shows “{def}”",
+    "w.noGroups": "No groups: the badge shows an error.",
+    "w.emptyGroup": "Group “{g}” is empty.",
+    "w.cmdErr": "{g} › {c}: {msg}",
+    "w.raw": "{g} › {c}: editable as JSON only",
+    "facts": "{g} groups · {n} commands · {e} with errors · {lay} keyboard",
+    "new.group": "New group", "new.cmd": "New command", "copy": "{name} (copy)",
+    "sel.none": "Pick or create a group on the left.",
+    "foot.1": "Editor for the Presentator app of the <a href=\"https://github.com/carlopug/tufty2350-apps\">Tufty 2350</a>. Works offline, files never leave your computer. With Chrome or Edge it saves straight into the app folder (also on the badge in Disk Mode); other browsers download <code>comandi.json</code>.",
+    "foot.2": "Checks and preview use the app's own keyboard tables and messages. Badge fonts (nope, yesterday, sins): © Pimoroni, MIT licence.",
+  },
+};
+let LANG = (() => {
+  try { const v = localStorage.getItem("pe-lang"); if (v && I18N[v]) return v; } catch {}
+  return /^it\b/i.test(navigator.language || "") ? "it" : "en";
+})();
+function t(key, vars) {
+  let str = I18N[LANG][key] ?? I18N.en[key] ?? key;
+  if (vars) str = str.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return str;
+}
+
+// ======================================================================
+// State
+// ======================================================================
+const state = {
+  doc: null,            // document model, or null while the file is invalid JSON
+  rawText: null,        // text of an invalid file being fixed
+  rawLine: null,
+  dirty: false,
+  dirHandle: null,      // File System Access directory (save in place)
+  sourceLabel: "",
+  g: 0, c: -1,          // selection: group, command (-1 = the group itself)
+  layout: (() => { try { const v = localStorage.getItem("pe-layout"); if (v && LAYOUTS[v]) return v; } catch {} return LANG === "it" ? "it" : "us"; })(),
+  pv: { screen: "groups", g: 0, i: 0, toast: null, active: null },
+  keysTarget: null,     // keys input that the palette writes into
+};
+let view = null;        // caricaObj() of the current document: what the badge shows
+let analysis = null;    // per command: {raw, res: {it, us, uk}}
+const $ = (id) => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+
+function toast(msg, ms = 3200) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("show"), ms);
+}
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "dataset") Object.assign(e.dataset, v);
+    else if (k.startsWith("aria-") || k === "role" || k === "for") e.setAttribute(k, v);
+    else e[k] = v;
+  }
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  return e;
+}
+function markDirty(v = true) { state.dirty = v; updateSource(); }
+function updateSource() {
+  const s = $("source");
+  s.textContent = (typeof state.sourceLabel === "function" ? state.sourceLabel() : state.sourceLabel) || t("source.none");
+  if (state.dirty) s.append(el("span", { className: "dirty", textContent: t("source.dirty") }));
+  document.title = (state.dirty ? "• " : "") + "Presentator Editor";
+}
+const layoutLabel = (code) => code.toUpperCase();
+
+// ======================================================================
+// Analysis: the document as the badge reads it
+// ======================================================================
+function analyze() {
+  if (!state.doc) { view = state.rawText !== null ? carica(state.rawText, state.layout, LANG) : null; analysis = null; return; }
+  const raw = docToRaw(state.doc);
+  view = caricaObj(raw, state.layout, LANG);
+  analysis = state.doc.groups.map((g, gi) => g.commands.map((c) => {
+    const r = cmdToRaw(c, state.doc.keyLang), res = {};
+    for (const code of KB.layoutOrder) res[code] = code === state.layout ? null : compileSafe(r, code);
+    return { raw: r, res };
+  }));
+  // the selected layout's result comes from the view (same compile)
+  if (view.groups) view.groups.forEach((g, gi) => g.items.forEach((it, ci) => { analysis[gi][ci].res[state.layout] = { bytes: it.bytes, error: it.error }; }));
+}
+const missingChars = (text, layout) => [...new Set(cpList(text).filter((c) => c !== "\r" && !LAYOUTS[layout].has(c)))];
+const missingGlyphs = (text, font) => [...new Set(cpList(text).filter((c) => !hasGlyph(font, c)))];
+const showChars = (list) => list.map((c) => (c === "\t" ? "Tab" : c === " " ? "␣" : `«${c}»`)).join(" ");
+
+function nameWarnings(gi, ci) {
+  // ci = -1: the group name
+  const out = [], g = view && view.groups ? view.groups[gi] : null;
+  if (!g) return out;
+  if (ci < 0) {
+    const name = state.doc.groups[gi].name;
+    if (!name) out.push(t("w.noName", { def: g.name }));
+    const miss = missingGlyphs(g.name, F_TITOLO);
+    if (miss.length) out.push(t("chars.font", { list: showChars(miss) }));
+    const row = `${g.name}  (${g.items.length})`;
+    if (isTruncated(row, W - 60, F_TITOLO)) out.push(t("w.trunc", { t: taglia(row, W - 60, F_TITOLO) }));
+    const title = bt(LANG, "title_items", g.name);
+    if (isTruncated(title, 190, F_TITOLO)) out.push(t("w.title", { t: taglia(title, 190, F_TITOLO) }));
+    return out;
+  }
+  const it = g.items[ci], cmd = state.doc.groups[gi].commands[ci];
+  if (!it) return out;
+  if (cmd.kind !== "raw" && !cmd.name) out.push(t("w.noName", { def: it.name }));
+  const miss = missingGlyphs(it.name, F_TITOLO);
+  if (miss.length) out.push(t("chars.font", { list: showChars(miss) }));
+  if (isTruncated(it.name, W - 60, F_TITOLO)) out.push(t("w.trunc", { t: taglia(it.name, W - 60, F_TITOLO) }));
+  return out;
+}
+
+// ======================================================================
+// Opening documents
+// ======================================================================
+function setDocument(raw, sourceLabel, { dirHandle = null, dirty = false } = {}) {
+  state.doc = docFromRaw(raw);
+  state.rawText = null; state.rawLine = null;
+  state.dirHandle = dirHandle; state.sourceLabel = sourceLabel;
+  state.g = 0; state.c = -1;
+  state.pv = { screen: "groups", g: 0, i: 0, toast: null, active: null };
+  markDirty(dirty);
+  renderAll();
+}
+// Text of comandi.json -> document, or the "fix the JSON" view (as the badge would refuse it)
+function openText(text, sourceLabel, opts = {}) {
+  text = text.replace(/^﻿/, "");
+  const res = carica(text, state.layout, LANG);
+  if (!res.error || res.noGroup) { setDocument(pyJsonLoads(text), sourceLabel, opts); return true; }
+  state.doc = null; state.rawText = text; state.rawLine = res.line || null;
+  state.dirHandle = opts.dirHandle || null;
+  state.sourceLabel = sourceLabel;
+  markDirty(!!opts.dirty);
+  renderAll();
+  return false;
+}
+function exampleFor(lang) { return EXAMPLES[lang] || EXAMPLES.en; }
+function newFromExample() {
+  if (!confirmDiscard()) return;
+  setDocument(exampleFor(LANG), () => t("src.example"), { dirty: true });
+}
+function confirmDiscard() { return !state.dirty || confirm(t("confirm.discard")); }
+function countCmds() { return state.doc ? state.doc.groups.reduce((n, g) => n + g.commands.length, 0) : 0; }
+function openedToast(file) {
+  if (state.doc) toast(t("toast.opened", { file, g: state.doc.groups.length, n: countCmds() }));
+}
+
+const APP_SUBDIRS = ["", "presentator", "apps/presentator", "system/apps/presentator"];
+const APP_MARKERS = ["comandi.py", "comandi.mpy", "comandi.example.json"];
+async function openDirFSA() {
+  let root;
+  try { root = await window.showDirectoryPicker({ id: "presentator", mode: "readwrite" }); }
+  catch (e) { if (e.name !== "AbortError") toast(t("toast.dirFail", { msg: e.message })); return; }
+  const getDir = async (base, rel) => { let d = base; for (const part of rel.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part); return d; };
+  const getFile = async (dir, name) => { try { return await (await dir.getFileHandle(name)).getFile(); } catch { return null; } };
+  for (const sub of APP_SUBDIRS) {
+    let dir;
+    try { dir = await getDir(root, sub); } catch { continue; }
+    let isApp = false;
+    for (const m of APP_MARKERS) if (await getFile(dir, m)) { isApp = true; break; }
+    if (!isApp) continue;
+    let file = await getFile(dir, "comandi.json"), usedExample = false;
+    let text;
+    if (file) text = await file.text();
+    else {
+      usedExample = true;
+      const ex = await getFile(dir, LANG === "it" ? "comandi.example.it.json" : "comandi.example.json") || await getFile(dir, "comandi.example.json");
+      text = ex ? await ex.text() : JSON.stringify(exampleFor(LANG));
+    }
+    const label = () => t("src.dirDirect", { name: dir.name, ex: usedExample ? t("src.readExample") : "" });
+    openText(text, label, { dirHandle: dir, dirty: usedExample });
+    openedToast(file ? file.name : "comandi.example.json");
+    return;
+  }
+  toast(t("toast.noApp"), 6000);
+}
+async function openDirInput(files) {
+  const rel = new Map();
+  for (const f of files) rel.set((f.webkitRelativePath || f.name).replace(/\\/g, "/").split("/").slice(1).join("/"), f);
+  const top = (files[0].webkitRelativePath || "").split("/")[0];
+  for (const sub of APP_SUBDIRS) {
+    const prefix = sub ? sub + "/" : "";
+    if (!APP_MARKERS.some((m) => rel.has(prefix + m))) continue;
+    const file = rel.get(prefix + "comandi.json");
+    const ex = rel.get(prefix + (LANG === "it" ? "comandi.example.it.json" : "comandi.example.json")) || rel.get(prefix + "comandi.example.json");
+    const text = file ? await file.text() : ex ? await ex.text() : JSON.stringify(exampleFor(LANG));
+    openText(text, () => t("src.dirDownload", { name: top + (sub ? "/" + sub : "") }), { dirty: !file });
+    openedToast(file ? "comandi.json" : "comandi.example.json");
+    return;
+  }
+  toast(t("toast.noApp"), 6000);
+}
+async function openJsonFile(file) {
+  openText(await file.text(), () => t("src.file", { name: file.name }));
+  openedToast(file.name);
+}
+
+// ======================================================================
+// Saving (only ever comandi.json)
+// ======================================================================
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function currentText() { return state.doc ? docToText(state.doc) : state.rawText; }
+function errorCount() { return view && view.groups ? view.groups.reduce((n, g) => n + g.items.filter((i) => i.err).length, 0) : 0; }
+async function save() {
+  if (!state.doc && state.rawText === null) return;
+  const n = errorCount();
+  if (n && !confirm(t("confirm.errors", { n }))) return;
+  const text = currentText();
+  if (state.dirHandle) {
+    try {
+      if ((await state.dirHandle.requestPermission?.({ mode: "readwrite" })) === "denied") throw new Error(t("err.denied"));
+      const w = await (await state.dirHandle.getFileHandle("comandi.json", { create: true })).createWritable();
+      await w.write(new Blob([text], { type: "application/json" })); await w.close();
+      const dirName = state.dirHandle.name;
+      state.sourceLabel = () => t("src.dirDirect", { name: dirName, ex: "" });
+      markDirty(false);
+      toast(t("toast.saved"));
+    } catch (e) { toast(t("toast.saveFail", { msg: e.message }), 6000); downloadFile(text); }
+    return;
+  }
+  downloadFile(text);
+}
+function downloadFile(text = currentText()) {
+  if (text === null) return;
+  download(new Blob([text], { type: "application/json" }), "comandi.json");
+  markDirty(false);
+  toast(t("toast.dl"), 6000);
+}
+
+// ======================================================================
+// UI: lists
+// ======================================================================
+const curGroup = () => (state.doc ? state.doc.groups[state.g] : null);
+function select(g, c, { form = true } = {}) {
+  state.g = g; state.c = c;
+  state.pv.toast = null; state.pv.active = null;
+  if (c >= 0) { state.pv.screen = "items"; state.pv.g = g; state.pv.i = c; }
+  else { state.pv.screen = "groups"; state.pv.g = g; }
+  renderLists();
+  if (form) renderForm();
+  drawPreview();
+}
+function listItem(dotCls, name, dim, sub, current, onclick) {
+  return el("li", {}, el("button", { type: "button", "aria-current": String(current), onclick },
+    el("span", { className: "dot " + dotCls }),
+    el("span", { className: "nm" + (dim ? " dim" : ""), textContent: name }),
+    el("span", { className: "sub", textContent: sub })));
+}
+function renderLists() {
+  const gl = $("glist"), cl = $("clist");
+  gl.dataset.empty = t("groups.empty"); cl.dataset.empty = t("cmds.empty");
+  gl.replaceChildren(); cl.replaceChildren();
+  const has = !!state.doc;
+  for (const id of ["gAdd", "gDup", "gDel", "gUp", "gDown", "cAdd", "cDup", "cDel", "cUp", "cDown"]) $(id).disabled = !has;
+  if (!has) { $("hCmds").textContent = t("cmds"); return; }
+  const doc = state.doc;
+  doc.groups.forEach((g, gi) => {
+    const vg = view.groups ? view.groups[gi] : null;
+    const errs = vg ? vg.items.filter((i) => i.err).length : 0;
+    const warn = nameWarnings(gi, -1).length;
+    gl.append(listItem(errs ? "err" : warn ? "warn" : "", vg ? vg.name : g.name, !g.name,
+      `${g.commands.length} · ${errs ? "⚠ " + errs : "✓"}`, gi === state.g, () => select(gi, -1)));
+  });
+  const g = curGroup();
+  $("hCmds").textContent = g ? t("cmds.in", { name: view.groups ? view.groups[state.g].name : g.name }) : t("cmds");
+  for (const id of ["cAdd", "cDup", "cDel", "cUp", "cDown"]) $(id).disabled = !g;
+  $("gDel").disabled = $("gDup").disabled = $("gUp").disabled = $("gDown").disabled = !g;
+  if (!g) return;
+  g.commands.forEach((c, ci) => {
+    const it = view.groups ? view.groups[state.g].items[ci] : null;
+    const err = it && it.err;
+    const warn = nameWarnings(state.g, ci).length || c.kind === "raw";
+    cl.append(listItem(err ? "err" : warn ? "warn" : "", it ? it.name : c.name, c.kind !== "raw" && !c.name,
+      err ? it.err : it ? it.info : "", ci === state.c, () => select(state.g, ci)));
+  });
+  for (const id of ["cDup", "cDel", "cUp", "cDown"]) $(id).disabled = state.c < 0;
+}
+function groupOp(op) {
+  const doc = state.doc; if (!doc) return;
+  const gs = doc.groups, i = state.g;
+  if (op === "add") { gs.splice(i + 1, 0, { name: t("new.group"), extra: [], commands: [] }); select(i + 1, -1); }
+  else if (!gs[i]) return;
+  else if (op === "dup") { gs.splice(i + 1, 0, cloneGroup(gs[i])); gs[i + 1].name = gs[i].name ? t("copy", { name: gs[i].name }) : ""; select(i + 1, -1); }
+  else if (op === "del") {
+    if (gs[i].commands.length && !confirm(t("confirm.delGroup", { name: view.groups[i].name, n: gs[i].commands.length }))) return;
+    gs.splice(i, 1); select(Math.max(0, Math.min(i, gs.length - 1)), -1);
+  }
+  else if (op === "up" && i > 0) { [gs[i - 1], gs[i]] = [gs[i], gs[i - 1]]; select(i - 1, -1); }
+  else if (op === "down" && i < gs.length - 1) { [gs[i + 1], gs[i]] = [gs[i], gs[i + 1]]; select(i + 1, -1); }
+  else return;
+  changed({ structure: true });
+}
+function cmdOp(op) {
+  const g = curGroup(); if (!g) return;
+  const cs = g.commands, i = state.c;
+  if (op === "add") {
+    const at = i < 0 ? cs.length : i + 1;
+    cs.splice(at, 0, { kind: "simple", name: t("new.cmd"), url: "", apri: "", attesa: null, testo: "", tasti: "", extra: [] });
+    select(state.g, at);
+  }
+  else if (!cs[i]) return;
+  else if (op === "dup") { const c = cloneCmd(cs[i]); if (c.kind !== "raw" && c.name) c.name = t("copy", { name: c.name }); cs.splice(i + 1, 0, c); select(state.g, i + 1); }
+  else if (op === "del") { cs.splice(i, 1); select(state.g, cs.length ? Math.min(i, cs.length - 1) : -1); }
+  else if (op === "up" && i > 0) { [cs[i - 1], cs[i]] = [cs[i], cs[i - 1]]; select(state.g, i - 1); }
+  else if (op === "down" && i < cs.length - 1) { [cs[i + 1], cs[i]] = [cs[i], cs[i + 1]]; select(state.g, i + 1); }
+  else return;
+  changed({ structure: true });
+}
+const deepCopy = (v) => (v instanceof PyFloat ? new PyFloat(v.v) : Array.isArray(v) ? v.map(deepCopy) : isDict(v) ? Object.fromEntries(Object.keys(v).map((k) => [k, deepCopy(v[k])])) : v);
+function cloneCmd(c) {
+  if (c.kind === "raw") return { kind: "raw", raw: deepCopy(c.raw) };
+  const out = { ...c, extra: c.extra.map(([k, v]) => [k, deepCopy(v)]) };
+  if (c.steps) out.steps = c.steps.map((s) => ({ ...s }));
+  return out;
+}
+function cloneGroup(g) { return { name: g.name, extra: g.extra.map(([k, v]) => [k, deepCopy(v)]), commands: g.commands.map(cloneCmd) }; }
+
+// ======================================================================
+// UI: forms
+// ======================================================================
+let formUpdaters = [];
+function row(labelText, keyHint, control, id) {
+  return el("div", { className: "row" },
+    el("label", { htmlFor: id || "" }, labelText, keyHint ? el("span", { className: "key", textContent: keyHint }) : null),
+    el("div", { className: "ctl" }, control));
+}
+let uid = 0;
+const nextId = () => "f" + ++uid;
+function noteEl(fn) {
+  // a note under a field, recomputed after every edit: fn() -> [[text, cls], ...]
+  const p = el("div", { className: "notes", style: "display:contents" });
+  const upd = () => p.replaceChildren(...fn().map(([txt, cls]) => el("p", { className: "note " + (cls || ""), textContent: txt })));
+  formUpdaters.push(upd); upd();
+  return p;
+}
+function charNotes(getText) {
+  return () => {
+    const miss = missingChars(getText(), state.layout);
+    return miss.length ? [[t("chars.layout", { lay: layoutLabel(state.layout), list: showChars(miss) }), "warn"]] : [];
+  };
+}
+function textInput(value, onInput, { mono = false, placeholder = "", multiline = false, id = nextId() } = {}) {
+  const inp = multiline
+    ? el("textarea", { id, value, className: mono ? "mono" : "", placeholder, rows: Math.min(8, Math.max(2, value.split("\n").length + 1)), spellcheck: false })
+    : el("input", { type: "text", id, value, className: mono ? "mono" : "", placeholder, spellcheck: false });
+  inp.addEventListener("input", () => { onInput(inp.value); changed(); });
+  return inp;
+}
+function keysInput(value, onInput, opts = {}) {
+  const inp = textInput(value, onInput, { mono: true, placeholder: t("f.tasti.ph"), ...opts });
+  inp.dataset.keys = "1";
+  inp.addEventListener("focus", () => { state.keysTarget = inp; });
+  if (!state.keysTarget || !state.keysTarget.isConnected) state.keysTarget = inp;
+  return inp;
+}
+function intInput(value, onChange, placeholder) {
+  const inp = el("input", { type: "number", step: 1, min: 0, max: 60000, value: value ?? "", placeholder });
+  inp.addEventListener("input", () => {
+    const v = inp.value.trim();
+    onChange(v === "" ? null : Math.max(0, Math.round(Number(v)) || 0));
+    changed();
+  });
+  return inp;
+}
+function renderForm() {
+  formUpdaters = []; state.keysTarget = null;
+  const form = $("form");
+  form.replaceChildren();
+  if (!state.doc) {
+    if (state.rawText !== null) form.append(rawFileForm());
+    return;
+  }
+  const g = curGroup();
+  if (!g) { form.append(el("p", { className: "empty", textContent: t("sel.none") })); return; }
+  form.append(groupFieldset(g));
+  if (state.c >= 0 && g.commands[state.c]) form.append(commandFieldset(g, g.commands[state.c]));
+  else form.append(el("p", { className: "mode-note", style: "padding-top:12px", textContent: t(g.commands.length ? "g.pick" : "g.emptyHint") }));
+}
+function rawFileForm() {
+  const ta = el("textarea", { value: state.rawText, spellcheck: false, id: "rawText" });
+  ta.addEventListener("input", () => { state.rawText = ta.value; markDirty(); analyze(); drawPreview(); renderSide(); });
+  const goLine = (n) => {
+    const lines = ta.value.split("\n"); let pos = 0;
+    for (let i = 0; i < n - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+    ta.focus(); ta.setSelectionRange(pos, pos + (lines[n - 1] || "").length);
+    ta.scrollTop = Math.max(0, (n - 4) * 18);
+  };
+  const errP = el("div", { className: "errbox" });
+  const upd = () => {
+    const r = carica(state.rawText, state.layout, LANG);
+    errP.replaceChildren(el("strong", { textContent: r.error || "OK" }),
+      r.line ? el("span", {}, " ", el("button", { className: "btn small", type: "button", textContent: t("raw.line", { n: r.line }), onclick: () => goLine(r.line) })) : null);
+  };
+  formUpdaters.push(upd); upd();
+  ta.addEventListener("input", upd);
+  return el("fieldset", { className: "rawbox" },
+    el("legend", { textContent: t("raw.title") }),
+    el("p", { className: "mode-note", textContent: t("raw.intro") }),
+    errP, ta,
+    el("div", { className: "ctl", style: "margin-top:10px" },
+      el("button", { className: "btn primary", type: "button", textContent: t("raw.retry"), onclick: () => {
+        const label = state.sourceLabel;
+        if (openText(state.rawText, label, { dirHandle: state.dirHandle, dirty: true })) openedToast("comandi.json");
+      } }),
+      el("button", { className: "btn", type: "button", textContent: t("btn.new.t"), onclick: () => setDocument(exampleFor(LANG), () => t("src.example"), { dirHandle: state.dirHandle, dirty: true }) })));
+}
+function groupFieldset(g) {
+  const gi = state.g;
+  const id = nextId();
+  return el("fieldset", {},
+    el("legend", {}, t("g.legend"), el("span", { className: "lg-sub", textContent: `${gi + 1} / ${state.doc.groups.length}` })),
+    row(t("g.name"), keyName(state.doc.keyLang, "nome"),
+      [textInput(g.name, (v) => { g.name = v; }, { id }),
+        noteEl(() => nameWarnings(state.g, -1).map((w) => [w, "warn"]))], id));
+}
+const STATUS_ID = "cmdStatus";
+function commandFieldset(g, cmd) {
+  const gi = state.g, ci = state.c, L = state.doc.keyLang;
+  const fs = el("fieldset", {});
+  fs.append(el("legend", {}, t("c.legend"), el("span", { className: "lg-sub", textContent: t("c.sub", { n: ci + 1, tot: g.commands.length }) })));
+  if (cmd.kind === "raw") {
+    const ta = el("textarea", { className: "mono", value: jsonInline(cmd.raw), spellcheck: false, rows: 4 });
+    const note = el("p", { className: "note" });
+    ta.addEventListener("input", () => {
+      try {
+        const v = pyJsonLoads(ta.value);
+        g.commands[ci] = cmdFromRaw(v);
+        note.className = "note"; note.textContent = "";
+        changed();
+        if (g.commands[ci].kind !== "raw") renderForm();
+      } catch { note.className = "note err"; note.textContent = t("c.raw.bad"); }
+    });
+    fs.append(el("p", { className: "mode-note", textContent: t("c.raw.note") }),
+      row(t("c.raw"), "", [ta, note]), statusBox());
+    return fs;
+  }
+  const nameId = nextId();
+  fs.append(row(t("c.name"), keyName(L, "nome"),
+    [textInput(cmd.name, (v) => { cmd.name = v; }, { id: nameId }),
+      noteEl(() => nameWarnings(state.g, state.c).map((w) => [w, "warn"]))], nameId));
+  // mode switch
+  const seg = el("div", { className: "seg", role: "group" },
+    el("button", { type: "button", textContent: t("c.simple"), "aria-pressed": String(cmd.kind === "simple"), onclick: () => setMode(g, ci, "simple") }),
+    el("button", { type: "button", textContent: t("c.macro"), "aria-pressed": String(cmd.kind === "macro"), onclick: () => setMode(g, ci, "macro") }));
+  fs.append(row(t("c.mode"), "", [seg, el("p", { className: "note", textContent: t(cmd.kind === "simple" ? "c.simple.note" : "c.macro.note") })]));
+  if (cmd.kind === "simple") {
+    const ids = { url: nextId(), apri: nextId(), attesa: nextId(), testo: nextId(), tasti: nextId() };
+    fs.append(
+      row(t("f.url"), keyName(L, "url"), [textInput(cmd.url, (v) => { cmd.url = v; }, { mono: true, placeholder: t("f.url.ph"), id: ids.url }),
+        noteEl(charNotes(() => cmd.url))], ids.url),
+      row(t("f.apri"), keyName(L, "apri"), [textInput(cmd.apri, (v) => { cmd.apri = v; }, { mono: true, placeholder: t("f.apri.ph"), id: ids.apri }),
+        el("p", { className: "note", textContent: t("f.how") }), noteEl(charNotes(() => cmd.apri))], ids.apri),
+      row(t("f.attesa"), keyName(L, "attesa"), [intInput(cmd.attesa, (v) => { cmd.attesa = v; }, t("f.attesa.ph")),
+        el("p", { className: "note", textContent: t("f.attesa.note") })], ids.attesa),
+      row(t("f.testo"), keyName(L, "testo"), [textInput(cmd.testo, (v) => { cmd.testo = v; }, { multiline: true, id: ids.testo }),
+        noteEl(charNotes(() => cmd.testo))], ids.testo),
+      row(t("f.tasti"), keyName(L, "tasti"), [keysInput(cmd.tasti, (v) => { cmd.tasti = v; }, { id: ids.tasti }),
+        el("p", { className: "note", textContent: t("f.tasti.note") })], ids.tasti));
+  } else {
+    fs.append(stepsEditor(cmd));
+  }
+  fs.append(palette());
+  if (cmd.extra.length) {
+    fs.append(row(t("c.extra"), "", cmd.extra.map(([k, v], i) => el("div", { className: "extra" },
+      el("span", { textContent: `${JSON.stringify(k)}: ${jsonInline(v)}` }),
+      el("button", { className: "btn small danger", type: "button", textContent: t("c.extra.del"), onclick: () => { cmd.extra.splice(i, 1); changed(); renderForm(); } })))));
+  }
+  if (state.doc.groups.length > 1) {
+    const sel = el("select", {}, state.doc.groups.map((gg, i) => el("option", { value: i, textContent: view.groups ? view.groups[i].name : gg.name, selected: i === gi })));
+    sel.onchange = () => {
+      const to = Number(sel.value); if (to === gi) return;
+      const [c] = g.commands.splice(ci, 1);
+      state.doc.groups[to].commands.push(c);
+      select(to, state.doc.groups[to].commands.length - 1);
+      changed({ structure: true });
+    };
+    fs.append(row(t("c.move"), "", sel));
+  }
+  fs.append(statusBox());
+  return fs;
+}
+function setMode(g, ci, mode) {
+  const cmd = g.commands[ci];
+  if (cmd.kind === mode) return;
+  if (mode === "macro") {
+    g.commands[ci] = { kind: "macro", name: cmd.name, steps: simpleToSteps(cmd), extra: cmd.extra };
+  } else {
+    let simple = stepsToSimple(cmd.steps);
+    if (!simple) { if (!confirm(t("confirm.toSimple"))) return; simple = { url: "", apri: "", attesa: null, testo: "", tasti: "" }; }
+    g.commands[ci] = { kind: "simple", name: cmd.name, ...simple, extra: cmd.extra };
+  }
+  changed(); renderForm();
+}
+function stepsEditor(cmd) {
+  const list = el("ol", { className: "steps" });
+  const L = state.doc.keyLang;
+  cmd.steps.forEach((s, i) => {
+    const typeSel = el("select", { "aria-label": "type" }, STEP_TYPES.map((ty) => el("option", { value: ty, textContent: t("st." + ty), title: keyName(L, ty), selected: ty === s.type })));
+    typeSel.onchange = () => {
+      const old = s.type; s.type = typeSel.value;
+      if (s.type === "pausa" && typeof s.value !== "number") s.value = Math.max(0, Math.round(Number(s.value)) || 500);
+      if (old === "pausa" && s.type !== "pausa") s.value = "";
+      changed(); renderForm();
+    };
+    let val;
+    if (s.type === "pausa") val = intInput(s.value, (v) => { s.value = v ?? 0; }, "500");
+    else if (s.type === "tasti") val = keysInput(s.value, (v) => { s.value = v; });
+    else if (s.type === "testo") val = textInput(s.value, (v) => { s.value = v; }, { multiline: true });
+    else val = textInput(s.value, (v) => { s.value = v; }, { mono: true, placeholder: s.type === "url" ? t("f.url.ph") : t("f.apri.ph") });
+    const notes = s.type === "pausa" ? null : noteEl(charNotes(() => (s.type === "tasti" ? "" : s.value)));
+    const move = (d) => { const j = i + d; if (j < 0 || j >= cmd.steps.length) return; [cmd.steps[i], cmd.steps[j]] = [cmd.steps[j], cmd.steps[i]]; changed(); renderForm(); };
+    list.append(el("li", { className: "step" }, typeSel,
+      el("div", { className: "val" }, val, s.type === "apri" ? el("p", { className: "note", textContent: t("st.apri.note") }) : null, notes),
+      el("div", { className: "ops" },
+        el("button", { className: "btn small", type: "button", textContent: "▲", "aria-label": t("st.up"), disabled: i === 0, onclick: () => move(-1) }),
+        el("button", { className: "btn small", type: "button", textContent: "▼", "aria-label": t("st.down"), disabled: i === cmd.steps.length - 1, onclick: () => move(1) }),
+        el("button", { className: "btn small danger", type: "button", textContent: "✕", "aria-label": t("st.del"), onclick: () => { cmd.steps.splice(i, 1); changed(); renderForm(); } }))));
+  });
+  const add = el("button", { className: "btn small", type: "button", textContent: t("st.add"), onclick: () => { cmd.steps.push({ type: "tasti", value: "" }); changed(); renderForm(); } });
+  return el("div", {}, list, el("div", { className: "ctl", style: "margin-top:8px" }, add));
+}
+// [English name, Italian name] (both accepted by the badge): written in the file's key language
+const PALETTE = {
+  mods: [["CTRL", "CTRL"], ["SHIFT", "MAIUSC"], ["ALT", "ALT"], ["ALTGR", "ALTGR"], ["WIN", "WIN"]],
+  keys: [["ENTER", "INVIO"], ["ESC", "ESC"], ["TAB", "TAB"], ["SPACE", "SPAZIO"], ["BACKSPACE", "BACKSPACE"], ["DEL", "CANC"],
+    ["INSERT", "INS"], ["HOME", "INIZIO"], ["END", "FINE"], ["PGUP", "PAGSU"], ["PGDN", "PAGGIU"], ["UP", "SU"], ["DOWN", "GIU"],
+    ["LEFT", "SINISTRA"], ["RIGHT", "DESTRA"], ["PRINTSCREEN", "STAMP"], ["MENU", "MENU"], ["PLUS", "PIU"]],
+  fn: Array.from({ length: 12 }, (_, i) => ["F" + (i + 1), "F" + (i + 1)]),
+  media: [["VOLUP", "VOLSU"], ["VOLDOWN", "VOLGIU"], ["MUTE", "MUTO"], ["PLAY", "PLAY"], ["NEXTTRACK", "TRACCIASUCC"], ["PREVTRACK", "TRACCIAPREC"]],
+};
+function insertKey(token, isMod) {
+  const inp = state.keysTarget && state.keysTarget.isConnected ? state.keysTarget : document.querySelector("[data-keys]");
+  if (!inp) return;
+  let v = inp.value;
+  const sep = v === "" || /[+\s]$/.test(v) ? "" : " ";
+  v += sep + token + (isMod ? "+" : "");
+  inp.value = v;
+  inp.dispatchEvent(new Event("input"));
+  inp.focus();
+  inp.setSelectionRange(v.length, v.length);
+}
+function palette() {
+  const L = state.doc.keyLang === "it" ? 1 : 0;
+  const group = (label, list, isMod) => el("div", { className: "pg" }, el("span", { className: "lb", textContent: label }),
+    list.map((pair) => el("button", { type: "button", className: "kchip" + (isMod ? " mod" : ""), textContent: pair[L] + (isMod ? "+" : ""),
+      title: pair[0] !== pair[1] ? pair.join(" / ") : "", onmousedown: (e) => e.preventDefault(), onclick: () => insertKey(pair[L], isMod) })));
+  return el("div", { className: "palette" }, el("p", { textContent: t("pal.title") }),
+    group(t("pal.mods"), PALETTE.mods, true), group(t("pal.keys"), PALETTE.keys), group(t("pal.fn"), PALETTE.fn), group(t("pal.media"), PALETTE.media));
+}
+function statusBox() {
+  const box = el("div", { className: "status", id: STATUS_ID, "aria-live": "polite" });
+  const upd = () => {
+    const gi = state.g, ci = state.c;
+    const it = view && view.groups && view.groups[gi] ? view.groups[gi].items[ci] : null;
+    const an = analysis && analysis[gi] ? analysis[gi][ci] : null;
+    if (!it || !an) { box.replaceChildren(); return; }
+    box.className = "status" + (it.err ? " err" : "");
+    const size = an.res[state.layout] && an.res[state.layout].bytes ? an.res[state.layout].bytes.length : null;
+    const compat = el("span", { className: "compat" }, el("b", { textContent: t("s.compat") + " " }),
+      KB.layoutOrder.map((code) => {
+        const ok = !an.res[code].error;
+        return el("span", { className: ok ? "yes" : "no", textContent: `${layoutLabel(code)} ${ok ? "✓" : "✗"} `, title: ok ? "" : an.res[code].error.msg(LANG) });
+      }));
+    box.replaceChildren(
+      el("div", { className: "st-main", textContent: it.err ? t("s.err", { msg: it.err }) : t("s.ok") }),
+      el("div", { className: "st-meta" },
+        it.info ? el("span", { textContent: t("s.desc", { d: it.info }) }) : null,
+        size !== null ? el("span", { textContent: t("s.size", { n: size, max: KB.maxPayload }) }) : null,
+        compat));
+  };
+  formUpdaters.push(upd); upd();
+  return box;
+}
+
+// ======================================================================
+// UI: side panel (facts, warnings) and preview
+// ======================================================================
+function renderSide() {
+  const facts = $("facts"), warns = $("warns");
+  warns.replaceChildren();
+  if (!state.doc) {
+    facts.textContent = "";
+    if (view && view.error) warns.append(el("li", { className: "err", textContent: view.error }));
+    return;
+  }
+  facts.textContent = t("facts", { g: state.doc.groups.length, n: countCmds(), e: errorCount(), lay: layoutLabel(state.layout) });
+  if (view.error) warns.append(el("li", { className: "err", textContent: t("w.noGroups") }));
+  state.doc.groups.forEach((g, gi) => {
+    const vg = view.groups ? view.groups[gi] : null; if (!vg) return;
+    for (const w of nameWarnings(gi, -1)) warns.append(el("li", { textContent: `${vg.name}: ${w}`, onclick: () => select(gi, -1) }));
+    if (!g.commands.length) warns.append(el("li", { textContent: t("w.emptyGroup", { g: vg.name }), onclick: () => select(gi, -1) }));
+    g.commands.forEach((c, ci) => {
+      const it = vg.items[ci];
+      if (it.err) warns.append(el("li", { className: "err", textContent: t("w.cmdErr", { g: vg.name, c: it.name, msg: it.err }), onclick: () => select(gi, ci) }));
+      else if (c.kind === "raw") warns.append(el("li", { textContent: t("w.raw", { g: vg.name, c: it.name }), onclick: () => select(gi, ci) }));
+      for (const w of nameWarnings(gi, ci)) warns.append(el("li", { textContent: `${vg.name} › ${it.name}: ${w}`, onclick: () => select(gi, ci) }));
+    });
+  });
+}
+function drawPreview() {
+  if (!view) { ctx.fillStyle = BG_COLOR; ctx.fillRect(0, 0, W, H); return; }
+  const pv = state.pv;
+  if (view.groups) {
+    pv.g = Math.max(0, Math.min(pv.g, view.groups.length - 1));
+    const g = view.groups[pv.g];
+    pv.i = Math.max(0, Math.min(pv.i, g ? g.items.length - 1 : 0));
+  }
+  renderBadge(ctx, view, pv, LANG);
+}
+function pvTimer(ms) { clearTimeout(pvTimer.h); pvTimer.h = setTimeout(() => { state.pv.toast = null; state.pv.active = null; drawPreview(); }, ms); }
+function pressKey(k) {
+  const pv = state.pv;
+  if (!view || view.error) { if (k === "B" && state.doc === null && state.rawText !== null) { pv.toast = { text: bt(LANG, "still_errors"), color: WAIT_COLOR }; pvTimer(1400); drawPreview(); } return; }
+  const g = view.groups[pv.g];
+  if (pv.screen === "groups") {
+    if (k === "up" || k === "down") { pv.g = (pv.g + (k === "up" ? -1 : 1) + view.groups.length) % view.groups.length; select(pv.g, -1); return; }
+    if (k === "B") { pv.screen = "items"; pv.i = 0; if (g.items.length) select(pv.g, 0); else { state.g = pv.g; state.c = -1; renderLists(); renderForm(); drawPreview(); } return; }
+    return;
+  }
+  if (pv.active) return;
+  if (k === "A") { select(pv.g, -1); return; }
+  if (!g.items.length) return;
+  if (k === "up" || k === "down") { pv.i = (pv.i + (k === "up" ? -1 : 1) + g.items.length) % g.items.length; select(pv.g, pv.i); return; }
+  if (k === "B") {
+    const it = g.items[pv.i];
+    if (it.err) { pv.toast = { text: bt(LANG, "item_invalid"), color: ERR_COLOR }; pvTimer(1400); }
+    else { pv.active = it.name; pvTimer(1200); }
+    drawPreview();
+  }
+}
+
+// ======================================================================
+// Refresh after edits
+// ======================================================================
+function changed({ structure = false } = {}) {
+  markDirty();
+  analyze();
+  renderLists();
+  if (structure) renderForm(); else for (const u of formUpdaters) u();
+  renderSide();
+  drawPreview();
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll("[data-i18n-html]")) e.innerHTML = t(e.dataset.i18nHtml); // own dictionary only
+  for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
+  for (const e of document.querySelectorAll("[data-i18n-aria]")) e.setAttribute("aria-label", t(e.dataset.i18nAria));
+  document.querySelector('meta[name="description"]').content = t("meta.desc");
+  for (const b of document.querySelectorAll(".lang-btn")) b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+  const ls = $("optLayout");
+  ls.replaceChildren(...KB.layoutOrder.map((code) => el("option", { value: code, textContent: t("lay." + code), selected: code === state.layout })));
+  renderAll();
+}
+function setLang(lang) {
+  if (!I18N[lang] || lang === LANG) return;
+  LANG = lang;
+  try { localStorage.setItem("pe-lang", lang); } catch {}
+  applyLang();
+}
+function renderAll() {
+  analyze();
+  updateSource();
+  const has = !!state.doc || state.rawText !== null;
+  $("btnSave").disabled = $("btnDownload").disabled = !has;
+  $("optKeyLang").disabled = !state.doc;
+  if (state.doc) $("optKeyLang").value = state.doc.keyLang;
+  renderLists(); renderForm(); renderSide(); drawPreview();
+}
+
+// ======================================================================
+// Wiring
+// ======================================================================
+$("btnOpenDir").onclick = () => { if (!confirmDiscard()) return; if (window.showDirectoryPicker && window.self === window.top) openDirFSA(); else $("inDir").click(); };
+$("btnOpenFile").onclick = () => { if (confirmDiscard()) $("inFile").click(); };
+$("btnNew").onclick = newFromExample;
+$("btnSave").onclick = save;
+$("btnDownload").onclick = () => downloadFile();
+$("inFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openJsonFile(f); };
+$("inDir").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) openDirInput(fs); };
+for (const [id, op] of [["gAdd", "add"], ["gDup", "dup"], ["gDel", "del"], ["gUp", "up"], ["gDown", "down"]]) $(id).onclick = () => groupOp(op);
+for (const [id, op] of [["cAdd", "add"], ["cDup", "dup"], ["cDel", "del"], ["cUp", "up"], ["cDown", "down"]]) $(id).onclick = () => cmdOp(op);
+for (const b of document.querySelectorAll(".lang-btn")) b.onclick = () => setLang(b.dataset.lang);
+$("kUp").onclick = () => pressKey("up");
+$("kDown").onclick = () => pressKey("down");
+$("kA").onclick = () => pressKey("A");
+$("kB").onclick = () => pressKey("B");
+$("optLayout").onchange = (e) => {
+  state.layout = e.target.value;
+  try { localStorage.setItem("pe-layout", state.layout); } catch {}
+  analyze(); renderLists(); for (const u of formUpdaters) u(); renderSide(); drawPreview();
+};
+$("optKeyLang").onchange = (e) => { if (!state.doc) return; state.doc.keyLang = e.target.value; changed({ structure: true }); };
+$("optZoom").onchange = (e) => document.querySelector(".device").style.setProperty("--zoom", e.target.value);
+$("btnPng").onclick = () => canvas.toBlob((b) => { download(b, "presentator.png"); toast(t("toast.png")); });
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+});
+window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// Test hooks (used by tests/*.py through Playwright)
+window.PE = { carica, caricaObj, compileSafe, docFromRaw, docToText, docToRaw, cmdFromRaw, cmdToRaw, simpleToSteps, stepsToSimple, pyJsonLoads,
+  hex: (bytes) => (bytes ? bytes.map((b) => b.toString(16).padStart(2, "0")).join("") : null), state, openText };
+
+// Start with the example so the preview is never empty.
+applyLang();
+setDocument(exampleFor(LANG), () => t("src.start"));
+</script>
+</body>
+</html>

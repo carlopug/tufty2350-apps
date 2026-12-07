@@ -21,7 +21,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent.parent
-APP = HERE.parent.parent / "apps" / "scrolled"
+APP = HERE.parent  # editor/ sta dentro apps/scrolled
 os.chdir(APP)
 sys.path.insert(0, str(APP))
 import config as C  # noqa: E402
@@ -67,7 +67,7 @@ BASE = {
 def cases():
     out = [(APP / "scrolled.example.json").read_text(encoding="utf-8")]
     for lang in ("en", "it"):
-        for name, base in BASE.items():
+        for base in BASE.values():
             for k in SLOT_KEYS:
                 for v in WEIRD:
                     s = copy.deepcopy(base)

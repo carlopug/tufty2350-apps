@@ -2,10 +2,10 @@
 
 *[English](README.md)*
 
-Un editor visuale per lo `scrolled.json` dell'app [Scrolled](../scrolled.it.md), in una
+Un editor visuale per lo `scrolled.json` dell'app [Scrolled](../../../docs/scrolled.it.md), in una
 sola pagina HTML.
 
-**Aprilo online:** <https://carlopug.github.io/tufty2350-apps/scrolled-editor/>
+**Aprilo online:** <https://carlopug.github.io/tufty2350-apps/apps/scrolled/editor/>
 
 Funziona anche offline: scarica [`index.html`](index.html) e aprilo in un browser. Non manda
 niente a nessun server. L'unica richiesta esterna è il font Mona Sans dell'interfaccia; senza
@@ -70,8 +70,8 @@ inserisce:
 - i 37 font a pixel del firmware in `fonts/`.
 
 ```sh
-python docs/scrolled-editor/build.py            # -> docs/scrolled-editor/index.html
-python docs/scrolled-editor/tests/oracolo.py    # editor e config.py dell'app a confronto (Playwright + Chromium)
+python apps/scrolled/editor/build.py            # -> apps/scrolled/editor/index.html
+python apps/scrolled/editor/tests/oracolo.py    # editor e config.py dell'app a confronto (Playwright + Chromium)
 ```
 
 La pagina va ricostruita a ogni modifica di `apps/scrolled`. Il test genera circa 28.000 file,
@@ -92,6 +92,6 @@ valido, lo riscrive e controlla che il badge lo legga allo stesso modo.
 
 ## Crediti e licenze
 
-- Editor: [MIT](../../LICENSE), come il resto del repo.
+- Editor: [MIT](../../../LICENSE), come il resto del repo.
 - Font a pixel del firmware (`.ppf`), da [pimoroni/tufty2350](https://github.com/pimoroni/tufty2350)
   (`romfs/fonts`), © Pimoroni Ltd, MIT ([licenza](fonts/LICENSE-tufty2350.txt)).

@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_APP = HERE.parent.parent / "apps" / "scrolled"
+DEFAULT_APP = HERE.parent  # l'editor sta dentro la cartella dell'app
 DEFAULT_FONTS = HERE / "fonts"
 
 

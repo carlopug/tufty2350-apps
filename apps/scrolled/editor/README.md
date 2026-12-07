@@ -2,10 +2,10 @@
 
 *[Italiano](README.it.md)*
 
-A visual editor for the `scrolled.json` of the [Scrolled](../scrolled.md) app, in a single
+A visual editor for the `scrolled.json` of the [Scrolled](../../../docs/scrolled.md) app, in a single
 HTML page.
 
-**Open it online:** <https://carlopug.github.io/tufty2350-apps/scrolled-editor/>
+**Open it online:** <https://carlopug.github.io/tufty2350-apps/apps/scrolled/editor/>
 
 It works offline too: download [`index.html`](index.html) and open it in a browser. Nothing is
 sent to a server. The only external request is the Mona Sans web font of the interface; without
@@ -66,8 +66,8 @@ Other browsers cannot write to a folder. There, **Save** downloads `scrolled.jso
 - the 37 firmware pixel fonts in `fonts/`.
 
 ```sh
-python docs/scrolled-editor/build.py            # -> docs/scrolled-editor/index.html
-python docs/scrolled-editor/tests/oracolo.py    # editor vs. the app's config.py (Playwright + Chromium)
+python apps/scrolled/editor/build.py            # -> apps/scrolled/editor/index.html
+python apps/scrolled/editor/tests/oracolo.py    # editor vs. the app's config.py (Playwright + Chromium)
 ```
 
 Rebuild the page whenever `apps/scrolled` changes. The test generates about 28,000 files,
@@ -88,6 +88,6 @@ in the editor, writes it again and checks that the badge reads it the same way.
 
 ## Credits and licences
 
-- Editor: [MIT](../../LICENSE), like the rest of this repo.
+- Editor: [MIT](../../../LICENSE), like the rest of this repo.
 - Firmware pixel fonts (`.ppf`), from [pimoroni/tufty2350](https://github.com/pimoroni/tufty2350)
   (`romfs/fonts`), © Pimoroni Ltd, MIT ([licence](fonts/LICENSE-tufty2350.txt)).

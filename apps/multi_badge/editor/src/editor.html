@@ -1,0 +1,1640 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi Badge Editor</title>
+<meta name="description" content="Editor visuale di badge.json per l'app multi_badge del Tufty 2350, con anteprima fedele al dispositivo. Visual editor for the badge.json of the Tufty 2350 multi_badge app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E4E8EC;
+  --panel: #FFFFFF;
+  --ink: #141E2D;
+  --ink-soft: #4A5568;
+  --ink-faint: #8A94A3;
+  --line: #CDD3DA;
+  --field: #F5F7F9;
+  --signal: #FFAA00;
+  --signal-ink: #5C3D00;
+  --danger: #B42318;
+  --bezel: #1B2533;
+  --bezel-edge: #2C394B;
+  --key: #2F3D51;
+  --key-text: #E8EDF3;
+  --radius: 10px;
+  --font: "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+    --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FFB521;
+    --signal-ink: #FFD98A; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+    --key: #263345; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F151E; --panel: #18212D; --ink: #E8EDF3; --ink-soft: #B3BECC;
+  --ink-faint: #7C8899; --line: #2C3848; --field: #111922; --signal: #FFB521;
+  --signal-ink: #FFD98A; --danger: #FF8A80; --bezel: #070B10; --bezel-edge: #1F2A38;
+  --key: #263345; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font);
+  font-size: 15px; line-height: 1.45;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+/* Language switch pinned to the top-right corner of the header. */
+.top { position: relative; padding-right: 108px; }
+.lang { position: absolute; top: 14px; right: 20px; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.lang-btn { border: 0; background: var(--field); color: var(--ink-soft); padding: 7px 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.lang-btn + .lang-btn { border-left: 1px solid var(--line); }
+.lang-btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.brand h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.source { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source .dirty { color: var(--signal-ink); background: color-mix(in srgb, var(--signal) 28%, transparent); padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  border: 1px solid var(--line); background: var(--field); border-radius: 8px;
+  padding: 7px 13px; cursor: pointer; font-weight: 500; font-size: 14px;
+}
+.btn:hover { border-color: var(--ink-faint); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.small { padding: 4px 9px; font-size: 13px; }
+
+/* ---------- layout ---------- */
+.work {
+  display: grid; grid-template-columns: minmax(190px, 230px) minmax(360px, 1fr) minmax(380px, 1.15fr);
+  gap: 18px; padding: 18px 20px 40px; align-items: start; max-width: 1500px; margin: 0 auto;
+}
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.pane > h2 { font-size: 14px; font-weight: 600; margin: 0; padding: 12px 14px 8px; color: var(--ink-soft); }
+
+/* profiles */
+.plist { list-style: none; margin: 0; padding: 0 6px 6px; }
+.plist button {
+  width: 100%; display: grid; grid-template-columns: 14px 1fr; gap: 2px 10px; align-items: center;
+  text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px; cursor: pointer;
+}
+.plist button:hover { background: var(--field); }
+.plist button[aria-current="true"] { background: var(--ink); color: var(--panel); }
+.plist .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.25); grid-row: span 2; }
+.plist .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .id { font-family: var(--mono); font-size: 12px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.hint { font-size: 12.5px; color: var(--ink-faint); padding: 0 14px 12px; margin: 0; }
+
+/* form */
+.tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+.tab {
+  border: 0; background: none; padding: 8px 12px; border-radius: 8px 8px 0 0; cursor: pointer;
+  font-weight: 600; color: var(--ink-soft); border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.form { padding: 4px 16px 18px; container-type: inline-size; }
+.form-intro { font-size: 13px; color: var(--ink-soft); margin: 12px 0 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 2px; }
+.chip {
+  border: 1px solid var(--line); background: var(--field); color: var(--ink-soft); border-radius: 99px;
+  padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.chip:hover { border-color: var(--ink-faint); color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.chip .side { font-size: 10.5px; font-weight: 500; opacity: .7; }
+fieldset { border: 0; margin: 0; padding: 14px 0 4px; border-bottom: 1px solid var(--line); }
+fieldset:last-child { border-bottom: 0; }
+legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.row { display: grid; grid-template-columns: minmax(120px, 170px) 1fr; gap: 10px; align-items: start; padding: 5px 0; }
+.row > label, .row > .lbl { padding-top: 4px; }
+.row > label, .row > .lbl { font-size: 13.5px; }
+.row .key { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+input[type="text"], input[type="number"], select {
+  background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; min-width: 0;
+}
+input[type="text"] { width: 100%; }
+input[type="number"] { width: 84px; }
+input.hex { width: 92px; font-family: var(--mono); text-transform: uppercase; }
+input[type="color"] { width: 38px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); cursor: pointer; }
+input:disabled, select:disabled { opacity: .55; }
+.note { font-size: 12px; color: var(--ink-faint); flex-basis: 100%; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; }
+.logo-box { display: flex; gap: 12px; align-items: center; }
+.logo-thumb {
+  width: 56px; height: 56px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  display: grid; place-items: center; overflow: hidden; flex: none;
+}
+.logo-thumb img { max-width: 100%; max-height: 100%; }
+.logo-thumb span { font-size: 10px; color: #8A94A3; text-align: center; }
+.logo-path { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); word-break: break-all; }
+
+/* device */
+.device-col { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; }
+.device-pane { padding: 16px; }
+.device {
+  background: var(--bezel); border-radius: 22px; padding: 18px 18px 12px;
+  border: 1px solid var(--bezel-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 10px; margin: 0 auto;
+  width: 100%; max-width: calc(320px * var(--zoom, 2) + 98px);
+}
+.screen-wrap { background: #000; padding: 4px; border-radius: 6px; line-height: 0; }
+.screen-box { position: relative; overflow: hidden; }
+/* Spotlight on the zone that the focused field changes; not part of the canvas, so PNG export is clean. */
+.spot {
+  position: absolute; pointer-events: none; border-radius: 6px; opacity: 0;
+  outline: 2px dashed var(--signal); outline-offset: 0;
+  box-shadow: 0 0 0 999px rgba(8, 12, 20, .42);
+  transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease, opacity .15s;
+}
+.spot.on { opacity: 1; }
+.spot.whole { box-shadow: none; outline-offset: -3px; }
+.spot-tag {
+  position: absolute; left: 6px; bottom: 6px; line-height: 1.2; font-size: 11px; font-weight: 600;
+  background: var(--signal); color: #141E2D; padding: 2px 7px; border-radius: 99px; pointer-events: none; opacity: 0; transition: opacity .15s;
+}
+.spot-tag.on { opacity: 1; }
+canvas#screen { display: block; image-rendering: pixelated; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.side-keys { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.bottom-keys { grid-column: 1; display: flex; justify-content: space-around; padding-top: 2px; }
+.key-btn {
+  background: var(--key); color: var(--key-text); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-weight: 700; font-size: 13px;
+  display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+.key-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.key-btn[disabled] { opacity: .35; cursor: default; }
+.key-cap { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #8FA0B5; line-height: 1.2; }
+.view-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; padding: 14px 0 4px; font-size: 13.5px; }
+.facts { font-size: 13px; color: var(--ink-soft); padding: 8px 2px 0; margin: 0; }
+.warns { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.warns li { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--signal) 16%, transparent); color: var(--ink); border-left: 3px solid var(--signal); }
+.warns li.err { background: color-mix(in srgb, var(--danger) 12%, transparent); border-left-color: var(--danger); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--panel);
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+.empty { padding: 40px 24px; text-align: center; color: var(--ink-soft); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+footer { max-width: 1500px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--ink-faint); }
+footer p { margin: 4px 0; max-width: 90ch; }
+
+@media (max-width: 1180px) {
+  /* Profiles and form stacked on the left, the device stays pinned on the right. */
+  .work { grid-template-columns: minmax(330px, 1fr) minmax(300px, .9fr); }
+  .work > .pane { grid-column: 1; }
+  .device-col { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 720px) {
+  .top { padding: 12px 16px; }
+  .brand { flex-basis: 100%; padding-right: 84px; }
+  .lang { top: 12px; right: 16px; }
+  .work { grid-template-columns: 1fr; padding: 12px 16px 30px; gap: 14px; }
+  /* Phone: a compact device pinned at the top while the form scrolls underneath. */
+  .device-col {
+    order: -1; grid-column: 1; grid-row: auto; top: 0; z-index: 5; max-height: none; overflow: visible;
+    margin: -12px -16px 0; padding: 8px 16px; background: var(--paper);
+    border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px -10px rgba(0,0,0,.35);
+  }
+  .device-pane { padding: 0; border: 0; background: none; }
+  .device-col .device { max-width: calc(30vh * 4 / 3 + 56px); }
+  .device-col .view-opts, .device-col .facts { display: none; }
+  .device-col .warns { max-height: 4.6em; overflow-y: auto; margin-top: 6px; }
+  .row { grid-template-columns: 1fr; gap: 4px; }
+  .device { padding: 12px 10px 10px; gap: 8px; grid-template-columns: auto 30px; }
+  .key-btn { width: 30px; height: 30px; }
+  footer { padding: 0 16px 24px; }
+}
+@container (max-width: 430px) { .row { grid-template-columns: 1fr; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Multi Badge Editor</h1>
+    <span class="source" id="source"></span>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnOpenDir" data-i18n="btn.openDir" data-i18n-title="btn.openDir.t"></button>
+    <button class="btn" id="btnOpenFile" data-i18n="btn.openFile"></button>
+    <button class="btn" id="btnLogos" data-i18n="btn.logos" data-i18n-title="btn.logos.t"></button>
+    <button class="btn" id="btnNew" data-i18n="btn.new"></button>
+    <button class="btn primary" id="btnSave" title="Ctrl+S" data-i18n="btn.save"></button>
+    <button class="btn" id="btnDownload" data-i18n="btn.download"></button>
+  </div>
+  <div class="lang" role="group" data-i18n-aria="lang.group">
+    <button type="button" class="lang-btn" data-lang="it" lang="it" title="Italiano">IT</button>
+    <button type="button" class="lang-btn" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+  <input type="file" id="inFile" accept=".json,application/json" hidden>
+  <input type="file" id="inDir" webkitdirectory multiple hidden>
+  <input type="file" id="inLogos" accept="image/png,image/jpeg" multiple hidden>
+  <input type="file" id="inLogoOne" accept="image/png,image/jpeg" hidden>
+</header>
+
+<main class="work" id="work">
+  <section class="pane" aria-labelledby="hProfiles">
+    <h2 id="hProfiles" data-i18n="profiles"></h2>
+    <ul class="plist" id="plist"></ul>
+    <div class="ptools">
+      <button class="btn small" id="pAdd" data-i18n="p.add"></button>
+      <button class="btn small" id="pDup" data-i18n="p.dup"></button>
+      <button class="btn small" id="pDel" data-i18n="p.del"></button>
+      <button class="btn small" id="pUp" data-i18n-aria="p.up">▲</button>
+      <button class="btn small" id="pDown" data-i18n-aria="p.down">▼</button>
+    </div>
+    <p class="hint" data-i18n="p.hint"></p>
+  </section>
+
+  <section class="pane">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabProfile" aria-selected="true" aria-controls="formProfile" data-i18n="tab.profile"></button>
+      <button class="tab" role="tab" id="tabConfig" aria-selected="false" aria-controls="formConfig" data-i18n="tab.config"></button>
+    </div>
+    <div class="form" id="formProfile" role="tabpanel" aria-labelledby="tabProfile"></div>
+    <div class="form" id="formConfig" role="tabpanel" aria-labelledby="tabConfig" hidden></div>
+  </section>
+
+  <section class="device-col">
+    <div class="pane device-pane">
+      <div class="device">
+        <div class="screen-wrap"><div class="screen-box"><canvas id="screen" width="320" height="240" role="img" data-i18n-aria="screen"></canvas><div class="spot" id="spot"></div><span class="spot-tag" id="spotTag"></span></div></div>
+        <div class="side-keys">
+          <div class="key-cap"><button class="key-btn" id="kUp" data-i18n-aria="k.up">▲</button></div>
+          <div class="key-cap"><button class="key-btn" id="kDown" data-i18n-aria="k.down">▼</button></div>
+        </div>
+        <div class="bottom-keys">
+          <div class="key-cap"><button class="key-btn" id="kA" disabled data-i18n-title="k.a">A</button></div>
+          <div class="key-cap"><button class="key-btn" id="kB" data-i18n-title="k.b">B</button><span id="kBcap"></span></div>
+          <div class="key-cap"><button class="key-btn" id="kC" disabled data-i18n-title="k.c">C</button></div>
+        </div>
+      </div>
+      <div class="view-opts">
+        <label class="check"><input type="checkbox" id="optAnim" checked> <span data-i18n="opt.anim"></span></label>
+        <label class="check"><span data-i18n="opt.zoom"></span>
+          <select id="optZoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
+        </label>
+        <button class="btn small" id="btnPng" data-i18n="btn.png"></button>
+      </div>
+      <p class="facts" id="facts"></p>
+      <ul class="warns" id="warns" aria-live="polite"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="foot.1"></p>
+  <p data-i18n-html="foot.2"></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*__QRLIB__*/
+</script>
+<script>
+"use strict";
+// ======================================================================
+// Embedded assets (inserted by build.py)
+// ======================================================================
+const FONT_DATA = /*__FONTS__*/{};
+const EXAMPLE_JSON = /*__EXAMPLE_JSON__*/{};
+const EXAMPLE_LOGO_B64 = /*__EXAMPLE_LOGO__*/"";
+
+// ======================================================================
+// QR: uQR-compatible behaviour on top of qrcode-generator
+// ======================================================================
+qrcode.stringToBytes = function (s) { return Array.from(new TextEncoder().encode(s)); };
+// Port of uQR make_lost_point(): the mask with the lowest score wins.
+qrcode.lostPoint = function (q) {
+  const n = q.getModuleCount(), m = [];
+  for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(q.isDark(r, c) ? 1 : 0); m.push(row); }
+  let lost = 0, r, c;
+  const cont = new Array(n + 1).fill(0);
+  for (r = 0; r < n; r++) {
+    let prev = m[r][0], len = 0;
+    for (c = 0; c < n; c++) { if (m[r][c] === prev) len++; else { if (len >= 5) cont[len]++; len = 1; prev = m[r][c]; } }
+    if (len >= 5) cont[len]++;
+  }
+  for (c = 0; c < n; c++) {
+    let prev = m[0][c], len = 0;
+    for (r = 0; r < n; r++) { if (m[r][c] === prev) len++; else { if (len >= 5) cont[len]++; len = 1; prev = m[r][c]; } }
+    if (len >= 5) cont[len]++;
+  }
+  for (let i = 5; i <= n; i++) lost += cont[i] * (i - 2);
+  for (r = 0; r < n - 1; r++) {
+    const a = m[r], b = m[r + 1];
+    for (c = 0; c < n - 1; c++) {
+      const tr = a[c + 1];
+      if (tr !== b[c + 1]) { c++; continue; }
+      if (tr !== a[c] || tr !== b[c]) continue;
+      lost += 3;
+    }
+  }
+  const hit = (g) => !g(1) && g(4) && !g(5) && g(6) && !g(9) &&
+    ((g(0) && g(2) && g(3) && !g(7) && !g(8) && !g(10)) || (!g(0) && !g(2) && !g(3) && g(7) && g(8) && g(10)));
+  for (r = 0; r < n; r++) {
+    const row = m[r];
+    for (c = 0; c < n - 10; c++) { const cc = c; if (hit((k) => row[cc + k])) lost += 40; if (row[c + 10]) c++; }
+  }
+  for (c = 0; c < n; c++) {
+    for (r = 0; r < n - 10; r++) { const rr = r, col = c; if (hit((k) => m[rr + k][col])) lost += 40; if (m[r + 10][c]) r++; }
+  }
+  let dark = 0;
+  for (r = 0; r < n; r++) for (c = 0; c < n; c++) dark += m[r][c];
+  lost += Math.floor(Math.abs((dark / (n * n)) * 100 - 50) / 5) * 10;
+  return lost;
+};
+// uQR optimal_mode(): the whole payload is one chunk (add_data(..., optimize=0)).
+function uqrMode(s) {
+  if (/^[0-9]+$/.test(s)) return "Numeric";
+  if (/^[0-9A-Z $%*+\-./:]*$/.test(s)) return "Alphanumeric";
+  return "Byte";
+}
+const QR_BORDER = 4;
+const qrCache = new Map();
+// Returns the bordered module matrix (array of Uint8Array) or null, like
+// generate_qr_bits() + the size checks in make_qr_image() on the badge.
+function qrMatrix(payload) {
+  if (qrCache.has(payload)) return qrCache.get(payload);
+  let result = null;
+  try {
+    const q = qrcode(0, "L");
+    q.addData(payload, uqrMode(payload));
+    q.make();
+    const n = q.getModuleCount(), size = n + QR_BORDER * 2, rows = [];
+    for (let y = 0; y < size; y++) {
+      const row = new Uint8Array(size);
+      for (let x = 0; x < size; x++) {
+        const r = y - QR_BORDER, c = x - QR_BORDER;
+        row[x] = r >= 0 && r < n && c >= 0 && c < n && q.isDark(r, c) ? 1 : 0;
+      }
+      rows.push(row);
+    }
+    result = { size, version: (n - 17) / 4, rows };
+  } catch (e) { result = null; }
+  qrCache.set(payload, result);
+  return result;
+}
+
+// ======================================================================
+// Alright Fonts (.af) parser -- same binary layout as pico_vector's loader
+// ======================================================================
+const EM = 128;
+function parseAF(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+  if (magic !== "af!?") throw new Error("font .af non valido");
+  const flags = dv.getUint16(4), glyphCount = dv.getUint16(6), pathCount = dv.getUint16(8), pointCount = dv.getUint16(10);
+  const wide = flags === 1;
+  if (flags !== 0 && !wide) throw new Error("flag .af non supportati");
+  let off = 12;
+  const entries = [];
+  for (let i = 0; i < glyphCount; i++) {
+    entries.push({ cp: dv.getUint16(off), adv: dv.getUint8(off + 6), paths: dv.getUint8(off + 7) });
+    off += 8;
+  }
+  const counts = [];
+  let totalPaths = 0;
+  for (const e of entries) {
+    const list = [];
+    for (let p = 0; p < e.paths; p++) { list.push(wide ? dv.getUint16(off) : dv.getUint8(off)); off += wide ? 2 : 1; }
+    counts.push(list); totalPaths += e.paths;
+  }
+  if (totalPaths !== pathCount) throw new Error("path_count non coerente");
+  const glyphs = new Map();
+  let totalPoints = 0;
+  entries.forEach((e, i) => {
+    const contours = [];
+    for (const n of counts[i]) {
+      const pts = new Int8Array(n * 2);
+      for (let k = 0; k < n * 2; k++) pts[k] = dv.getInt8(off + k);
+      off += n * 2; totalPoints += n; contours.push(pts);
+    }
+    glyphs.set(e.cp, { adv: e.adv, contours });
+  });
+  if (totalPoints !== pointCount) throw new Error("point_count non coerente");
+  return glyphs;
+}
+const FONTS = {};
+for (const [name, b64] of Object.entries(FONT_DATA)) FONTS[name] = parseAF(b64ToBytes(b64));
+const FONT_NAMES = Object.keys(FONTS).sort();
+const CONTACT_FONT = "MonaSans-Medium.af";
+
+// screen.measure_text(): bounds of the contours actually drawn.
+function measure(glyphs, text, size) {
+  let pen = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const ch of text) {
+    const g = glyphs.get(ch.codePointAt(0));
+    if (g) {
+      for (const pts of g.contours) for (let k = 0; k < pts.length; k += 2) {
+        const x = pen + pts[k], y = pts[k + 1];
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+      pen += g.adv;
+    }
+    // Characters missing from the font are skipped with no advance (as on the badge).
+  }
+  if (minX === Infinity) return [0, size];
+  // Height: the badge reports the line height (= size), not the ink bounds;
+  // measured on the logo placeholder text in the official simulator.
+  return [(maxX - minX) * size / EM, size];
+}
+function textPath(glyphs, text, x, baseline, size) {
+  const p = new Path2D(), s = size / EM;
+  let pen = x;
+  for (const ch of text) {
+    const g = glyphs.get(ch.codePointAt(0));
+    if (!g) continue;
+    for (const pts of g.contours) {
+      if (pts.length < 4) continue;
+      p.moveTo(pen + pts[0] * s, baseline + pts[1] * s);
+      for (let k = 2; k < pts.length; k += 2) p.lineTo(pen + pts[k] * s, baseline + pts[k + 1] * s);
+      p.closePath();
+    }
+    pen += g.adv * s;
+  }
+  return p;
+}
+function fitFontSize(glyphs, text, requested, maxWidth, minimum = 8) {
+  let size = requested;
+  while (size > minimum) { if (measure(glyphs, text, size)[0] <= maxWidth) break; size -= 1; }
+  return size;
+}
+
+// ======================================================================
+// badge.json model -- mirrors load_badge_config()/prepare_profile()
+// ======================================================================
+const DEFAULT_PROFILE = {
+  ID: "", NAME: "Your Name", ROLE: "Role", LOGO: "", LOGO_LABEL: "LOGO", PHONE: "", EMAIL: "",
+  FIRST_NAME: "", LAST_NAME: "", COMPANY: "", WEBSITE: "",
+  NAME_FONT_NAME: "DynaPuff-Medium.af", NAME_FONT_SIZE: 22, NAME_SHADOW: true,
+  ROLE_FONT_NAME: "MonaSans-Medium.af", ROLE_FONT_SIZE: 14, BG_COLOR: "#FFFFFF", ROLE_TEXT_COLOR: "#FFFFFF",
+};
+const FIELD_ORDER = Object.keys(DEFAULT_PROFILE);
+const DEFAULT_CONFIG = {
+  BADGE_HEIGHT: 170, BADGE_BG_COLOR: "#FCFCFC", LOGO_X: 106, LOGO_Y: 18, NAME_Y: 132, ROLE_TEXT_Y: 179,
+  ROLE_BG_COLOR: "#141E2D", PAGE_TRANSITION: "wipe", PAGE_TRANSITION_MS: 160, PAGE_TRANSITION_COLOR: "#141E2D",
+};
+const CONFIG_ORDER = Object.keys(DEFAULT_CONFIG);
+const RANGES = {
+  BADGE_HEIGHT: [100, 220], LOGO_X: [0, 320 - 108], LOGO_Y: [0, 240 - 108], NAME_Y: [0, 240],
+  ROLE_TEXT_Y: [0, 240], PAGE_TRANSITION_MS: [80, 1000], NAME_FONT_SIZE: [8, 32], ROLE_FONT_SIZE: [8, 32],
+};
+const TEXT_KEYS = ["ID", "NAME", "ROLE", "LOGO", "LOGO_LABEL", "PHONE", "EMAIL", "FIRST_NAME", "LAST_NAME", "COMPANY", "WEBSITE"];
+
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+// parse_coordinate()/parse_font_size(): int() then clamp, fallback on failure.
+function toInt(value, fallback, key) {
+  let n;
+  if (typeof value === "number") n = Math.trunc(value);
+  else if (typeof value === "string" && /^\s*[+-]?\d+\s*$/.test(value)) n = parseInt(value, 10);
+  else if (typeof value === "boolean") n = value ? 1 : 0;
+  else return fallback;
+  if (!Number.isFinite(n)) return fallback;
+  return RANGES[key] ? clamp(n, RANGES[key][0], RANGES[key][1]) : n;
+}
+// parse_color(): "#RRGGBB" / "RRGGBB" or [r, g, b]; returns normalised hex or null.
+function parseColor(value) {
+  if (typeof value === "string") {
+    const h = value.trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{6}$/.test(h)) return "#" + h.toUpperCase();
+  } else if (Array.isArray(value) && value.length >= 3) {
+    const parts = value.slice(0, 3).map((v) => parseInt(v, 10));
+    if (parts.every(Number.isFinite)) return "#" + parts.map((v) => clamp(v, 0, 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+  return null;
+}
+function parseBool(value, fallback) {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") { const v = value.trim().toLowerCase(); if (v === "true") return true; if (v === "false") return false; }
+  return fallback;
+}
+function normFontName(value, fallback) {
+  let name = String(value ?? "").trim();
+  if (!name) return fallback;
+  if (!name.endsWith(".af")) name += ".af";
+  return name;
+}
+
+function configFromDict(data) {
+  const src = Object.assign({}, DEFAULT_CONFIG, data && typeof data === "object" && !Array.isArray(data) ? data : {});
+  const c = {};
+  for (const k of ["BADGE_HEIGHT", "LOGO_X", "LOGO_Y", "NAME_Y", "ROLE_TEXT_Y", "PAGE_TRANSITION_MS"]) c[k] = toInt(src[k], DEFAULT_CONFIG[k], k);
+  for (const k of ["BADGE_BG_COLOR", "ROLE_BG_COLOR", "PAGE_TRANSITION_COLOR"]) c[k] = parseColor(src[k]) || DEFAULT_CONFIG[k];
+  const t = String(src.PAGE_TRANSITION).trim().toLowerCase();
+  c.PAGE_TRANSITION = t === "none" ? "none" : "wipe";
+  return c;
+}
+// Profile: known keys only, JOB* -> ROLE* fallback, optional overrides kept as null when absent.
+function profileFromDict(data) {
+  const d = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  const p = {};
+  for (const k of FIELD_ORDER) p[k] = k in d ? d[k] : DEFAULT_PROFILE[k];
+  if (!("ROLE" in d) && "JOB" in d) p.ROLE = d.JOB;
+  if (!("ROLE_FONT_NAME" in d) && "JOB_FONT_NAME" in d) p.ROLE_FONT_NAME = d.JOB_FONT_NAME;
+  if (!("ROLE_FONT_SIZE" in d) && "JOB_FONT_SIZE" in d) p.ROLE_FONT_SIZE = d.JOB_FONT_SIZE;
+  for (const k of TEXT_KEYS) p[k] = p[k] == null ? "" : String(p[k]);
+  p.NAME_FONT_NAME = normFontName(p.NAME_FONT_NAME, DEFAULT_PROFILE.NAME_FONT_NAME);
+  p.ROLE_FONT_NAME = normFontName(p.ROLE_FONT_NAME, DEFAULT_PROFILE.ROLE_FONT_NAME);
+  p.NAME_FONT_SIZE = toInt(p.NAME_FONT_SIZE, DEFAULT_PROFILE.NAME_FONT_SIZE, "NAME_FONT_SIZE");
+  p.ROLE_FONT_SIZE = toInt(p.ROLE_FONT_SIZE, DEFAULT_PROFILE.ROLE_FONT_SIZE, "ROLE_FONT_SIZE");
+  p.NAME_SHADOW = parseBool(p.NAME_SHADOW, true);
+  p.BG_COLOR = parseColor(p.BG_COLOR) || DEFAULT_PROFILE.BG_COLOR;
+  p.ROLE_TEXT_COLOR = parseColor(p.ROLE_TEXT_COLOR) || DEFAULT_PROFILE.ROLE_TEXT_COLOR;
+  // Colour overrides: a falsy value means "inherit" (config.get(key, default) on the badge
+  // would still read an empty string, but the desktop editor always treated it as unset).
+  p.BADGE_BG_COLOR = d.BADGE_BG_COLOR ? parseColor(d.BADGE_BG_COLOR) : null;
+  p.ROLE_BG_COLOR = d.ROLE_BG_COLOR ? parseColor(d.ROLE_BG_COLOR) : null;
+  // Position overrides: presence matters, 0 is a valid value.
+  p.NAME_Y = "NAME_Y" in d ? toInt(d.NAME_Y, null, "NAME_Y") : null;
+  p.ROLE_TEXT_Y = "ROLE_TEXT_Y" in d ? toInt(d.ROLE_TEXT_Y, null, "ROLE_TEXT_Y") : null;
+  return p;
+}
+// Same key order the desktop editor wrote (and the example file uses).
+function profileToDict(p) {
+  const out = {};
+  for (const k of FIELD_ORDER) {
+    out[k] = p[k];
+    if (k === "NAME_SHADOW" && p.NAME_Y != null) out.NAME_Y = p.NAME_Y;
+    if (k === "ROLE_FONT_SIZE" && p.ROLE_TEXT_Y != null) out.ROLE_TEXT_Y = p.ROLE_TEXT_Y;
+    if (k === "BG_COLOR") {
+      if (p.BADGE_BG_COLOR) out.BADGE_BG_COLOR = p.BADGE_BG_COLOR;
+      if (p.ROLE_BG_COLOR) out.ROLE_BG_COLOR = p.ROLE_BG_COLOR;
+    }
+  }
+  return out;
+}
+function docFromJson(raw) {
+  let config = configFromDict({}), profilesRaw = raw;
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && "profiles" in raw) {
+    config = configFromDict(raw.config || {});
+    profilesRaw = raw.profiles;
+  }
+  if (profilesRaw && typeof profilesRaw === "object" && !Array.isArray(profilesRaw)) profilesRaw = [profilesRaw];
+  if (!Array.isArray(profilesRaw) || profilesRaw.length === 0) profilesRaw = [{}];
+  return { config, profiles: profilesRaw.map(profileFromDict) };
+}
+// json.dumps(payload, indent=2) + "\n": Python escapes non-ASCII as \uXXXX.
+function docToJson(doc) {
+  const payload = { config: {}, profiles: doc.profiles.map(profileToDict) };
+  for (const k of CONFIG_ORDER) payload.config[k] = doc.config[k];
+  return JSON.stringify(payload, null, 2).replace(/[\u0080-\uffff]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0")) + "\n";
+}
+
+// vCard payload of the rear QR code -- literal port of build_vcard().
+const vEsc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+function buildVcard(p) {
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${vEsc(p.LAST_NAME)};${vEsc(p.FIRST_NAME)};;;`, `FN:${vEsc(p.NAME)}`];
+  if (p.COMPANY) lines.push(`ORG:${vEsc(p.COMPANY)}`);
+  if (p.ROLE) lines.push(`TITLE:${vEsc(p.ROLE)}`);
+  if (p.PHONE) lines.push(`TEL;TYPE=CELL:${vEsc(p.PHONE)}`);
+  if (p.EMAIL) lines.push(`EMAIL;TYPE=INTERNET:${vEsc(p.EMAIL)}`);
+  if (p.WEBSITE) lines.push(`URL:${vEsc(p.WEBSITE)}`);
+  lines.push("END:VCARD");
+  return lines.join("\r\n") + "\r\n";
+}
+// FNV-1a + qr_cache_key(): only used to explain the badge's QR cache in the warnings.
+function fnv1a(text) {
+  let h = 2166136261;
+  for (const b of new TextEncoder().encode(text)) { h ^= b; h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function qrCacheKey(id) {
+  let out = "", prevSep = false;
+  for (const ch of String(id).trim().toLowerCase()) {
+    if (/[a-z0-9_-]/.test(ch)) { out += ch; prevSep = false; }
+    else if (!prevSep) { out += "_"; prevSep = true; }
+  }
+  out = out.replace(/^_+|_+$/g, "");
+  return out || "profile";
+}
+
+// ======================================================================
+// Renderer -- port of draw_front()/draw_rear()/update() of multi_badge
+// ======================================================================
+const W = 320, H = 240, CX = W / 2, CY = H / 2;
+const CARD_X = 12, CARD_BOTTOM = 228, CARD_W = W - CARD_X * 2, CARD_R = 14;
+const LOGO_FRAME = 108;
+const ROLE_X = 30, ROLE_Y = 169, ROLE_W = W - ROLE_X * 2, ROLE_H = 36;
+const REAR_M = 12, REAR_Y = REAR_M, REAR_W = W - REAR_M * 2, REAR_H = H - REAR_M * 2, REAR_R = 14;
+const REAR_NAME_Y = 16, ICON_X = 29, TEXT_X = 58, PHONE_Y = 49, EMAIL_Y = 72;
+const QR_SIZE = 130, QR_X = Math.floor((W - QR_SIZE) / 2), QR_Y = 94;
+const rgba = (r, g, b, a = 255) => `rgba(${r},${g},${b},${a / 255})`;
+const INK = rgba(20, 30, 45);
+
+// Ripple background tables (RIPPLE_* in the app).
+const RT = 8, RL = 16, RLUT = 256, RCOLS = Math.ceil(W / RT), RROWS = Math.ceil(H / RT), RCYCLE = Math.PI * 2;
+const R_TIME = RLUT / (RCYCLE * 400), R_DIST = RLUT / (RCYCLE * 12);
+const RIPPLE_PENS = Array.from({ length: RL }, (_, l) => rgba(0, 0, 0, 80 + Math.floor((50 * l) / (RL - 1))));
+const RIPPLE_LUT = new Uint8Array(RLUT);
+for (let i = 0; i < RLUT; i++) RIPPLE_LUT[i] = Math.floor(((Math.sin((i * RCYCLE) / RLUT) + 1) / 2) * (RL - 1));
+const RIPPLE_PHASES = new Uint8Array(RCOLS * RROWS);
+for (let r = 0, i = 0; r < RROWS; r++) for (let c = 0; c < RCOLS; c++, i++) {
+  const tx = c * RT + RT / 2, ty = r * RT + RT / 2;
+  RIPPLE_PHASES[i] = Math.floor(Math.hypot(tx - CX, ty - (CY - 16)) * R_DIST) & 255;
+}
+function drawRipple(ctx, ticks) {
+  const tp = Math.trunc(-ticks * R_TIME) & 255;  // int() truncates toward zero
+  for (let r = 0, i = 0; r < RROWS; r++) for (let c = 0; c < RCOLS; c++, i++) {
+    ctx.fillStyle = RIPPLE_PENS[RIPPLE_LUT[(tp + RIPPLE_PHASES[i]) & 255]];
+    ctx.fillRect(c * RT, r * RT, RT, RT);
+  }
+}
+function rr(x, y, w, h, r, path = new Path2D()) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  path.moveTo(x + r, y);
+  path.arcTo(x + w, y, x + w, y + h, r); path.arcTo(x + w, y + h, x, y + h, r);
+  path.arcTo(x, y + h, x, y, r); path.arcTo(x, y, x + w, y, r); path.closePath();
+  return path;
+}
+// shape.stroke(width) draws the outline INSIDE the shape's edge (measured
+// against the official simulator: a 3 px ring over the card's own colour).
+function strokeIn(ctx, x, y, w, h, r, width, color) {
+  const p = rr(x, y, w, h, r);
+  rr(x + width, y + width, w - width * 2, h - width * 2, Math.max(0, r - width), p);
+  ctx.fillStyle = color; ctx.fill(p, "evenodd");
+}
+function poly(points) {
+  const p = new Path2D();
+  p.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) p.lineTo(points[i][0], points[i][1]);
+  p.closePath(); return p;
+}
+// screen.text(msg, x, y, size): y is the top of a size-tall line box -> baseline = y + size.
+function screenText(ctx, glyphs, msg, x, y, size, color) {
+  ctx.fillStyle = color; ctx.fill(textPath(glyphs, msg, x, y + size, size), "evenodd");
+}
+function centerText(ctx, glyphs, msg, y, size, shadow, color = "#000") {
+  const x = CX - measure(glyphs, msg, size)[0] / 2;
+  if (shadow) screenText(ctx, glyphs, msg, x + 2, y + 2, size, rgba(20, 40, 60, 100));
+  screenText(ctx, glyphs, msg, x, y, size, color);
+}
+
+// prepare_profile(): everything the drawing code needs, with the same fallbacks.
+function resolveProfile(p, config, logoImg) {
+  const nameFontOk = !!FONTS[p.NAME_FONT_NAME], roleFontOk = !!FONTS[p.ROLE_FONT_NAME];
+  const nameFont = FONTS[p.NAME_FONT_NAME] || FONTS[DEFAULT_PROFILE.NAME_FONT_NAME];
+  const roleFont = FONTS[p.ROLE_FONT_NAME] || FONTS[DEFAULT_PROFILE.ROLE_FONT_NAME];
+  const contact = FONTS[CONTACT_FONT];
+  const name = String(p.NAME), role = String(p.ROLE), phone = String(p.PHONE), email = String(p.EMAIL);
+  const lx = config.LOGO_X, ly = config.LOGO_Y;
+  let logoRect = null;
+  if (logoImg && logoImg.naturalWidth) {
+    const s = Math.min(100 / logoImg.naturalWidth, 100 / logoImg.naturalHeight);
+    const fw = logoImg.naturalWidth * s, fh = logoImg.naturalHeight * s;
+    logoRect = [lx + 4 + (100 - fw) / 2, ly + 4 + (100 - fh) / 2, fw, fh];
+  }
+  const vcard = buildVcard(p);
+  return {
+    p, name, role, phone, email, nameFont, roleFont, contact, nameFontOk, roleFontOk, logoImg, logoRect, vcard,
+    qr: qrMatrix(vcard),
+    nameSize: fitFontSize(nameFont, name, p.NAME_FONT_SIZE, 270, 12),
+    roleSize: fitFontSize(roleFont, role, p.ROLE_FONT_SIZE, 238, 10),
+    phoneSize: fitFontSize(contact, phone, 16, 232, 10),
+    emailSize: fitFontSize(contact, email, 15, 232, 9),
+    nameY: p.NAME_Y != null ? p.NAME_Y : config.NAME_Y,
+    roleTextY: p.ROLE_TEXT_Y != null ? p.ROLE_TEXT_Y : config.ROLE_TEXT_Y,
+    background: p.BG_COLOR,
+    badgeBg: p.BADGE_BG_COLOR || config.BADGE_BG_COLOR,
+    roleBg: p.ROLE_BG_COLOR || config.ROLE_BG_COLOR,
+    roleText: p.ROLE_TEXT_COLOR,
+  };
+}
+
+function drawLogo(ctx, rp, config) {
+  const lx = config.LOGO_X, ly = config.LOGO_Y;
+  ctx.fillStyle = rgba(20, 30, 45, 80); ctx.fill(rr(lx + 4, ly + 4, LOGO_FRAME, LOGO_FRAME, 14));
+  ctx.fillStyle = "#fff"; ctx.fill(rr(lx, ly, LOGO_FRAME, LOGO_FRAME, 14));
+  strokeIn(ctx, lx, ly, LOGO_FRAME, LOGO_FRAME, 14, 2, rgba(20, 30, 45, 100));
+  if (rp.logoRect) {
+    ctx.drawImage(rp.logoImg, ...rp.logoRect);
+  } else {
+    const label = String(rp.p.LOGO_LABEL);
+    const size = fitFontSize(rp.contact, label, 24, 88, 12);
+    const [w, h] = measure(rp.contact, label, size);
+    screenText(ctx, rp.contact, label, lx + 4 + (100 - w) / 2, ly + 4 + (100 - h) / 2, size, INK);
+  }
+}
+function drawFront(ctx, rp, config, count, index) {
+  drawLogo(ctx, rp, config);
+  centerText(ctx, rp.nameFont, rp.name, rp.nameY, rp.nameSize, rp.p.NAME_SHADOW);
+  ctx.fillStyle = rp.roleBg; ctx.fill(rr(ROLE_X, ROLE_Y, ROLE_W, ROLE_H, ROLE_H / 2));
+  const w = measure(rp.roleFont, rp.role, rp.roleSize)[0];
+  screenText(ctx, rp.roleFont, rp.role, CX - w / 2, rp.roleTextY, rp.roleSize, rp.roleText);
+  const spacing = 14, start = CX - ((count - 1) * spacing) / 2;
+  for (let i = 0; i < count; i++) {
+    ctx.fillStyle = i === index ? INK : rgba(130, 135, 145);
+    ctx.beginPath(); ctx.arc(start + i * spacing, 218, i === index ? 3 : 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+const PHONE_ICON = poly([[3, 0], [7, 0], [10, 5], [8, 7], [12, 11], [14, 9], [18, 12], [17, 16], [14, 18], [10, 17], [5, 13], [1, 7], [0, 3]].map(([x, y]) => [ICON_X + x, PHONE_Y + y]));
+const EMAIL_FLAP = poly([[1, 3], [9, 9], [17, 3], [17, 5], [9, 11], [1, 5]].map(([x, y]) => [ICON_X + x, EMAIL_Y + y]));
+function drawRear(ctx, rp) {
+  centerText(ctx, rp.nameFont, rp.name, REAR_NAME_Y, rp.nameSize, rp.p.NAME_SHADOW);
+  ctx.fillStyle = rgba(235, 237, 240);
+  ctx.fill(rr(ICON_X - 3, PHONE_Y - 2, 24, 22, 6)); ctx.fill(rr(ICON_X - 3, EMAIL_Y - 2, 24, 22, 6));
+  ctx.fillStyle = INK; ctx.fill(PHONE_ICON);
+  strokeIn(ctx, ICON_X, EMAIL_Y + 2, 18, 14, 2, 2, INK);
+  ctx.fillStyle = INK; ctx.fill(EMAIL_FLAP);
+  screenText(ctx, rp.contact, rp.phone || "-", TEXT_X, PHONE_Y + 1, rp.phoneSize, INK);
+  screenText(ctx, rp.contact, rp.email || "-", TEXT_X, EMAIL_Y + 1, rp.emailSize, INK);
+  ctx.fillStyle = rgba(20, 30, 45, 60); ctx.fill(rr(QR_X + 3, QR_Y + 3, QR_SIZE, QR_SIZE, 4));
+  const qr = rp.qr, scale = qr ? Math.floor(QR_SIZE / qr.size) : 0;
+  ctx.fillStyle = "#fff"; ctx.fillRect(QR_X, QR_Y, QR_SIZE, QR_SIZE);
+  if (qr && scale >= 1 && qr.size <= QR_SIZE) {
+    const off = Math.floor((QR_SIZE - qr.size * scale) / 2);
+    ctx.fillStyle = "#000";
+    for (let y = 0; y < qr.size; y++) {
+      const row = qr.rows[y];
+      let start = -1;
+      for (let x = 0; x <= qr.size; x++) {
+        const on = x < qr.size && row[x];
+        if (on && start < 0) start = x;
+        else if (!on && start >= 0) { ctx.fillRect(QR_X + off + start * scale, QR_Y + off + y * scale, (x - start) * scale, scale); start = -1; }
+      }
+    }
+  } else {
+    const w = measure(rp.contact, "QR unavailable", 12)[0];
+    screenText(ctx, rp.contact, "QR unavailable", CX - w / 2, QR_Y + 54, 12, INK);
+  }
+}
+function renderBadge(ctx, rp, config, o) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = rp.background; ctx.fillRect(0, 0, W, H);
+  drawRipple(ctx, o.ticks);
+  const cardY = o.rear ? REAR_Y : CARD_BOTTOM - config.BADGE_HEIGHT;
+  const cardH = o.rear ? REAR_H : config.BADGE_HEIGHT;
+  const cardW = o.rear ? REAR_W : CARD_W;
+  const cardX = CX - cardW / 2, radius = o.rear ? REAR_R : CARD_R;
+  ctx.fillStyle = rgba(20, 30, 45, 90); ctx.fill(rr(cardX + 5, cardY + 5, cardW, cardH, radius));
+  ctx.fillStyle = rp.badgeBg; ctx.fill(rr(cardX, cardY, cardW, cardH, radius));
+  strokeIn(ctx, cardX, cardY, cardW, cardH, radius, 3, rgba(20, 30, 45, 100));
+  if (o.rear) drawRear(ctx, rp); else drawFront(ctx, rp, config, o.count, o.index);
+  if (o.curtain > 0) {
+    ctx.fillStyle = config.PAGE_TRANSITION_COLOR;
+    ctx.fillRect(Math.floor(CX - o.curtain / 2), REAR_Y, o.curtain, REAR_H);
+  }
+  ctx.restore();
+}
+
+// ======================================================================
+// Interface language (Italian / English). Badge text itself is never translated.
+// ======================================================================
+const I18N = {
+  it: {
+    "meta.desc": "Editor visuale di badge.json per l'app multi_badge del Tufty 2350, con anteprima fedele al dispositivo.",
+    "lang.group": "Lingua",
+    "source.none": "Nessun file aperto", "source.dirty": "modifiche non salvate",
+    "btn.openDir": "Apri cartella app", "btn.openDir.t": "Apri la cartella apps/multi_badge (anche direttamente sul badge collegato via USB)",
+    "btn.openFile": "Apri badge.json", "btn.logos": "Carica loghi",
+    "btn.logos.t": "Associa i file immagine ai LOGO dei profili (utile se hai aperto solo badge.json)",
+    "btn.new": "Nuovo da esempio", "btn.save": "Salva", "btn.download": "Scarica badge.json",
+    "profiles": "Profili", "p.add": "Aggiungi", "p.dup": "Duplica", "p.del": "Elimina", "p.up": "Sposta su", "p.down": "Sposta giù",
+    "p.hint": "L'ordine è quello in cui il badge li scorre con ▲ e ▼.",
+    "tab.profile": "Profilo", "tab.config": "Impostazioni globali",
+    "screen": "Anteprima del badge", "k.up": "Profilo precedente", "k.down": "Profilo successivo",
+    "k.a": "Sul badge: tieni premuto per ridurre la saturazione dello sfondo (non simulato)",
+    "k.b": "Gira il badge (fronte/retro)",
+    "k.c": "Sul badge: tieni premuto per aumentare la saturazione dello sfondo (non simulato)",
+    "opt.anim": "Sfondo animato", "opt.zoom": "Zoom", "btn.png": "Salva immagine",
+    "foot.1": "Tutto avviene nel browser: i file non vengono inviati a nessun server. Con Chrome o Edge puoi aprire la cartella <code>apps/multi_badge</code> e salvare direttamente lì, anche sul badge collegato via USB; con gli altri browser il salvataggio scarica <code>badge.json</code> e gli eventuali loghi nuovi, da copiare in <code>apps/multi_badge</code> e <code>apps/multi_badge/assets/logos</code>.",
+    "foot.2": "Font del badge DynaPuff, Indie Flower e Mona Sans in formato Alright Fonts (.af), sotto SIL Open Font License. Generatore QR: qrcode-generator di Kazuhiko Arase (licenza MIT), con la scelta della maschera di uQR, così il codice è identico a quello prodotto dal badge.",
+    "side.front": "fronte", "side.rear": "retro",
+    "src.example": "Nuovo documento (dall'esempio)",
+    "src.start": "Esempio · apri la cartella apps/multi_badge per modificare i tuoi profili",
+    "src.dirDirect": "Cartella {name}{ex} · salvataggio diretto",
+    "src.readExample": " (letto badge.example.json, salverò badge.json)",
+    "src.dirDownload": "Cartella {name} · il salvataggio scarica i file",
+    "src.file": "File {name} · il salvataggio scarica i file",
+    "confirm.discard": "Ci sono modifiche non salvate. Continuare e perderle?",
+    "err.json": "{name} non è un JSON valido: {msg}",
+    "toast.dirFail": "Impossibile aprire la cartella: {msg}",
+    "toast.logosMissing": "Loghi non trovati: {list}",
+    "toast.opened": "Aperto {file} con {n} profili",
+    "toast.noBadgeHere": "In questa cartella non c'è badge.json: scegli la cartella apps/multi_badge.",
+    "toast.noBadgeChosen": "Nella cartella scelta non c'è badge.json.",
+    "toast.logosSingle": "I loghi non sono leggibili da un file singolo: usa «Carica loghi» oppure apri la cartella.",
+    "toast.matched": "Associati {n} loghi", "toast.noMatch": "Nessun file corrisponde ai LOGO dei profili.",
+    "toast.badImage": "Immagine non leggibile.",
+    "logo.notePng": "il badge si aspetta PNG",
+    "logo.noteBig": "è {w}×{h} px: sul badge viene ridotto a 100×100, un file più piccolo usa meno memoria",
+    "logo.setNote": "Logo impostato. Nota: {notes}.", "logo.set": "Logo impostato: verrà salvato in {path}",
+    "err.denied": "permesso negato",
+    "toast.saved": "Salvato badge.json nella cartella. Sul badge: espelli l'unità e premi reset.",
+    "toast.saveFail": "Salvataggio non riuscito: {msg}. Uso il download.",
+    "toast.dlLogos": "Scaricati badge.json e {n} logo/i: copia i loghi in apps/multi_badge/assets/logos/",
+    "toast.dl": "Scaricato badge.json: copialo in apps/multi_badge/ sul badge.",
+    "list.noName": "(senza nome)", "list.noId": "senza ID",
+    "confirm.del": "Eliminare il profilo «{name}»?", "del.noName": "senza nome",
+    "sec.contacts": "Contatti", "sec.vcard": "Solo nel QR del retro (vCard)", "sec.logo": "Logo", "sec.name": "Nome",
+    "sec.role": "Pillola del ruolo", "sec.colors": "Sfondo",
+    "sec.layout": "Layout della scheda", "sec.defColors": "Colori predefiniti", "sec.transition": "Passaggio fronte/retro (tasto B)",
+    "chip.contacts": "Contatti", "chip.vcard": "QR del retro", "chip.logo": "Logo", "chip.name": "Nome", "chip.role": "Ruolo", "chip.colors": "Colori",
+    "sections.aria": "Sezioni del profilo",
+    "intro.profile": "Le voci con «Personalizza» spento usano il valore delle Impostazioni globali.",
+    "intro.config": "Valgono per tutti i profili. Le coordinate sono in pixel sullo schermo 320×240.",
+    "f.id": "Identificativo", "n.id": "Non appare sul badge: dà il nome al file di cache del QR.",
+    "f.name": "Nome", "f.role": "Ruolo", "f.phone": "Telefono", "f.email": "Email",
+    "f.first": "Nome proprio", "f.last": "Cognome", "f.company": "Azienda", "f.website": "Sito web",
+    "f.logo": "Logo", "f.logoLabel": "Testo al posto del logo", "n.logoLabel": "Mostrato se il logo manca.",
+    "f.font": "Font", "f.size": "Dimensione", "f.shadow": "Ombra", "f.y": "Posizione Y", "f.textY": "Posizione Y del testo",
+    "f.textColor": "Colore del testo", "f.pillColor": "Colore della pillola", "f.bg": "Sfondo animato", "f.cardColor": "Colore della scheda",
+    "f.cardH": "Altezza della scheda", "n.cardH": "Il bordo inferiore resta fermo: cresce verso l'alto.",
+    "f.logoX": "Logo X", "f.logoY": "Logo Y", "f.nameY": "Posizione Y del nome", "f.roleY": "Posizione Y del ruolo",
+    "f.effect": "Effetto", "opt.wipe": "Tendina", "opt.none": "Nessuno", "f.duration": "Durata (ms)", "f.wipeColor": "Colore della tendina",
+    "hex": "Valore esadecimale", "toast.badColor": "Colore non valido: usa il formato #RRGGBB.",
+    "range": "da {lo} a {hi}", "check.on": "Attiva", "check.custom": "Personalizza", "font.na": " (non disponibile)",
+    "logo.notLoaded": "non caricato", "logo.none": "nessuno", "logo.choose": "Scegli immagine…", "logo.remove": "Rimuovi",
+    "logo.noPath": "(nessun logo: si vede il testo)",
+    "z.name": "Nome", "z.role": "Pillola del ruolo", "z.logo": "Logo", "z.card": "Scheda", "z.phone": "Telefono (retro)",
+    "z.email": "Email (retro)", "z.qr": "Solo nel QR", "z.bg": "Sfondo animato",
+    "facts.qr": "QR versione {v}: {s}×{s} moduli, {px} px per modulo. Nome a {n} px, ruolo a {r} px.",
+    "facts.noqr": "Nome a {n} px, ruolo a {r} px.",
+    "w.qrLong": "Il vCard è troppo lungo: sul badge al posto del QR compare «QR unavailable». Accorcia i campi del retro.",
+    "w.qr1px": "Ogni modulo del QR è largo 1 pixel: il codice potrebbe non essere leggibile. Accorcia WEBSITE, COMPANY o gli altri campi del vCard.",
+    "w.nameFit": "Il nome non entra a {size} px: il badge lo riduce a {fit} px.",
+    "w.roleFit": "Il ruolo non entra a {size} px: il badge lo riduce a {fit} px.",
+    "w.glyphs": "{where} ci sono caratteri che il font del badge non ha ({chars}): il badge li salta. Il QR invece li contiene.",
+    "where.name": "Nel nome", "where.role": "Nel ruolo", "where.phone": "Nel telefono", "where.email": "Nell'email", "where.logo": "Nel testo del logo",
+    "w.font": "Il font {font} non è tra quelli del firmware: il badge userà {def}.",
+    "w.logo": "Il logo {logo} non è caricato nell'editor: l'anteprima mostra «{label}». Sul badge comparirà se il file esiste.",
+    "w.noId": "Profilo senza ID: il badge ne ricava uno dal vCard, che cambia a ogni modifica dei contatti.",
+    "w.dupId": "Un altro profilo produce lo stesso nome di cache QR («{key}»): il badge aggiungerà un suffisso. Meglio usare ID diversi.",
+  },
+  en: {
+    "meta.desc": "Visual editor for the badge.json of the Tufty 2350 multi_badge app, with a device-accurate preview.",
+    "lang.group": "Language",
+    "source.none": "No file open", "source.dirty": "unsaved changes",
+    "btn.openDir": "Open app folder", "btn.openDir.t": "Open the apps/multi_badge folder (also directly on the badge connected over USB)",
+    "btn.openFile": "Open badge.json", "btn.logos": "Load logos",
+    "btn.logos.t": "Match image files to the profiles' LOGO entries (useful if you opened badge.json only)",
+    "btn.new": "New from example", "btn.save": "Save", "btn.download": "Download badge.json",
+    "profiles": "Profiles", "p.add": "Add", "p.dup": "Duplicate", "p.del": "Delete", "p.up": "Move up", "p.down": "Move down",
+    "p.hint": "The badge cycles through them in this order with ▲ and ▼.",
+    "tab.profile": "Profile", "tab.config": "Global settings",
+    "screen": "Badge preview", "k.up": "Previous profile", "k.down": "Next profile",
+    "k.a": "On the badge: hold to lower the background saturation (not simulated)",
+    "k.b": "Flip the badge (front/back)",
+    "k.c": "On the badge: hold to raise the background saturation (not simulated)",
+    "opt.anim": "Animated background", "opt.zoom": "Zoom", "btn.png": "Save image",
+    "foot.1": "Everything happens in the browser: files are never sent to a server. In Chrome or Edge you can open the <code>apps/multi_badge</code> folder and save straight into it, even on the badge connected over USB; in other browsers saving downloads <code>badge.json</code> and any new logos, to be copied into <code>apps/multi_badge</code> and <code>apps/multi_badge/assets/logos</code>.",
+    "foot.2": "Badge fonts DynaPuff, Indie Flower and Mona Sans in Alright Fonts (.af) format, under the SIL Open Font License. QR generator: qrcode-generator by Kazuhiko Arase (MIT license), with uQR's mask selection, so the code is identical to the one the badge produces.",
+    "side.front": "front", "side.rear": "back",
+    "src.example": "New document (from the example)",
+    "src.start": "Example · open the apps/multi_badge folder to edit your profiles",
+    "src.dirDirect": "Folder {name}{ex} · saves in place",
+    "src.readExample": " (read badge.example.json, will save badge.json)",
+    "src.dirDownload": "Folder {name} · saving downloads the files",
+    "src.file": "File {name} · saving downloads the files",
+    "confirm.discard": "There are unsaved changes. Continue and lose them?",
+    "err.json": "{name} is not valid JSON: {msg}",
+    "toast.dirFail": "Could not open the folder: {msg}",
+    "toast.logosMissing": "Logos not found: {list}",
+    "toast.opened": "Opened {file} with {n} profiles",
+    "toast.noBadgeHere": "There is no badge.json in this folder: choose the apps/multi_badge folder.",
+    "toast.noBadgeChosen": "The chosen folder has no badge.json.",
+    "toast.logosSingle": "Logos can't be read from a single file: use “Load logos” or open the folder.",
+    "toast.matched": "Matched {n} logos", "toast.noMatch": "No file matches the profiles' LOGO entries.",
+    "toast.badImage": "Unreadable image.",
+    "logo.notePng": "the badge expects PNG",
+    "logo.noteBig": "it is {w}×{h} px: the badge scales it to 100×100, a smaller file uses less memory",
+    "logo.setNote": "Logo set. Note: {notes}.", "logo.set": "Logo set: it will be saved to {path}",
+    "err.denied": "permission denied",
+    "toast.saved": "Saved badge.json to the folder. On the badge: eject the drive and press reset.",
+    "toast.saveFail": "Saving failed: {msg}. Downloading instead.",
+    "toast.dlLogos": "Downloaded badge.json and {n} logo(s): copy the logos to apps/multi_badge/assets/logos/",
+    "toast.dl": "Downloaded badge.json: copy it to apps/multi_badge/ on the badge.",
+    "list.noName": "(no name)", "list.noId": "no ID",
+    "confirm.del": "Delete the profile “{name}”?", "del.noName": "unnamed",
+    "sec.contacts": "Contacts", "sec.vcard": "Only in the QR code on the back (vCard)", "sec.logo": "Logo", "sec.name": "Name",
+    "sec.role": "Role pill", "sec.colors": "Background",
+    "sec.layout": "Card layout", "sec.defColors": "Default colors", "sec.transition": "Front/back flip (B button)",
+    "chip.contacts": "Contacts", "chip.vcard": "Back QR", "chip.logo": "Logo", "chip.name": "Name", "chip.role": "Role", "chip.colors": "Colors",
+    "sections.aria": "Profile sections",
+    "intro.profile": "Fields with “Override” off use the value from Global settings.",
+    "intro.config": "They apply to every profile. Coordinates are pixels on the 320×240 screen.",
+    "f.id": "Identifier", "n.id": "Not shown on the badge: it names the QR cache file.",
+    "f.name": "Name", "f.role": "Role", "f.phone": "Phone", "f.email": "Email",
+    "f.first": "First name", "f.last": "Last name", "f.company": "Company", "f.website": "Website",
+    "f.logo": "Logo", "f.logoLabel": "Text instead of the logo", "n.logoLabel": "Shown when the logo is missing.",
+    "f.font": "Font", "f.size": "Size", "f.shadow": "Shadow", "f.y": "Y position", "f.textY": "Text Y position",
+    "f.textColor": "Text color", "f.pillColor": "Pill color", "f.bg": "Animated background", "f.cardColor": "Card color",
+    "f.cardH": "Card height", "n.cardH": "The bottom edge stays put: the card grows upwards.",
+    "f.logoX": "Logo X", "f.logoY": "Logo Y", "f.nameY": "Name Y position", "f.roleY": "Role Y position",
+    "f.effect": "Effect", "opt.wipe": "Wipe", "opt.none": "None", "f.duration": "Duration (ms)", "f.wipeColor": "Wipe color",
+    "hex": "Hex value", "toast.badColor": "Invalid color: use the #RRGGBB format.",
+    "range": "{lo} to {hi}", "check.on": "On", "check.custom": "Override", "font.na": " (not available)",
+    "logo.notLoaded": "not loaded", "logo.none": "none", "logo.choose": "Choose image…", "logo.remove": "Remove",
+    "logo.noPath": "(no logo: the text is shown)",
+    "z.name": "Name", "z.role": "Role pill", "z.logo": "Logo", "z.card": "Card", "z.phone": "Phone (back)",
+    "z.email": "Email (back)", "z.qr": "QR code only", "z.bg": "Animated background",
+    "facts.qr": "QR version {v}: {s}×{s} modules, {px} px per module. Name at {n} px, role at {r} px.",
+    "facts.noqr": "Name at {n} px, role at {r} px.",
+    "w.qrLong": "The vCard is too long: the badge shows “QR unavailable” instead of the QR code. Shorten the back fields.",
+    "w.qr1px": "Each QR module is 1 pixel wide: the code may not scan. Shorten WEBSITE, COMPANY or the other vCard fields.",
+    "w.nameFit": "The name doesn't fit at {size} px: the badge shrinks it to {fit} px.",
+    "w.roleFit": "The role doesn't fit at {size} px: the badge shrinks it to {fit} px.",
+    "w.glyphs": "{where} contains characters the badge font doesn't have ({chars}): the badge skips them. The QR code still contains them.",
+    "where.name": "The name", "where.role": "The role", "where.phone": "The phone number", "where.email": "The email", "where.logo": "The logo text",
+    "w.font": "Font {font} is not one of the firmware fonts: the badge will use {def}.",
+    "w.logo": "Logo {logo} isn't loaded in the editor: the preview shows “{label}”. The badge will show the logo if the file exists.",
+    "w.noId": "Profile without an ID: the badge derives one from the vCard, which changes whenever the contacts change.",
+    "w.dupId": "Another profile produces the same QR cache name (“{key}”): the badge will add a suffix. Better to use different IDs.",
+  },
+};
+let LANG = (() => {
+  try { const v = localStorage.getItem("mbe-lang"); if (v && I18N[v]) return v; } catch {}
+  return /^it\b/i.test(navigator.language || "") ? "it" : "en";
+})();
+function t(key, vars) {
+  let str = I18N[LANG][key] ?? I18N.it[key] ?? key;
+  if (vars) str = str.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return str;
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll("[data-i18n-html]")) e.innerHTML = t(e.dataset.i18nHtml); // own dictionary only
+  for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
+  for (const e of document.querySelectorAll("[data-i18n-aria]")) e.setAttribute("aria-label", t(e.dataset.i18nAria));
+  document.querySelector('meta[name="description"]').content = t("meta.desc");
+  for (const b of document.querySelectorAll(".lang-btn")) b.setAttribute("aria-pressed", b.dataset.lang === LANG);
+  updateSource(); updateBcap();
+  if (state.doc) { renderList(); renderForms(); resolvePreview(); setTab(state.tab); }
+}
+function setLang(lang) {
+  if (!I18N[lang] || lang === LANG) return;
+  LANG = lang;
+  try { localStorage.setItem("mbe-lang", lang); } catch {}
+  applyLang();
+}
+
+// ======================================================================
+// Application state
+// ======================================================================
+const state = {
+  doc: null, sel: 0, dirty: false,
+  dirHandle: null,      // File System Access directory (save in place)
+  sourceLabel: "",      // what the user opened
+  logos: new Map(),     // LOGO path -> { blob, img, pending }
+  rear: false, ticks: 0, anim: true,
+  transition: null,     // { elapsed, target }
+  tab: "profile",
+  section: "contacts", // visible profile section
+  focusKey: null,      // field being edited -> spotlight on the preview
+};
+const $ = (id) => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+let resolved = null;
+
+function b64ToBytes(b64) { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+function toast(msg, ms = 3200) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), ms);
+}
+function loadImage(blob) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+function normLogoPath(path) {
+  let p = String(path || "").trim().replace(/\\/g, "/");
+  const m = p.match(/\/apps\/multi_badge\/(.+)$/);
+  if (m) p = m[1];
+  return p.replace(/^\.\//, "").replace(/^\/+/, "");
+}
+const baseName = (p) => String(p).split(/[\\/]/).pop();
+const currentProfile = () => state.doc.profiles[state.sel];
+function logoFor(p) { const e = state.logos.get(normLogoPath(p.LOGO)); return e ? e.img : null; }
+
+function markDirty(v = true) { state.dirty = v; updateSource(); }
+function updateSource() {
+  const el = $("source");
+  el.textContent = (typeof state.sourceLabel === "function" ? state.sourceLabel() : state.sourceLabel) || t("source.none");
+  if (state.dirty) { const s = document.createElement("span"); s.className = "dirty"; s.textContent = t("source.dirty"); el.append(s); }
+  document.title = (state.dirty ? "• " : "") + "Multi Badge Editor";
+}
+
+// ======================================================================
+// Opening documents
+// ======================================================================
+async function setDocument(raw, sourceLabel, { dirHandle = null, logos = new Map(), dirty = false } = {}) {
+  state.doc = docFromJson(raw);
+  state.sel = 0; state.rear = false; state.transition = null;
+  state.dirHandle = dirHandle; state.sourceLabel = sourceLabel; state.logos = logos;
+  markDirty(dirty);
+  renderAll();
+}
+function parseJsonText(text, name) {
+  try { return JSON.parse(text.replace(/^\uFEFF/, "")); }
+  catch (e) { throw new Error(t("err.json", { name, msg: e.message })); }
+}
+async function newFromExample() {
+  if (!confirmDiscard()) return;
+  const logos = new Map();
+  const img = await loadImage(new Blob([b64ToBytes(EXAMPLE_LOGO_B64)], { type: "image/png" }));
+  logos.set("assets/logos/example.png", { blob: new Blob([b64ToBytes(EXAMPLE_LOGO_B64)], { type: "image/png" }), img, pending: true });
+  await setDocument(EXAMPLE_JSON, () => t("src.example"), { logos, dirty: true });
+}
+function confirmDiscard() {
+  return !state.dirty || confirm(t("confirm.discard"));
+}
+
+// Logos referenced by the profiles, read through a lookup function (path -> Blob|null).
+async function collectLogos(doc, lookup) {
+  const logos = new Map(), missing = [];
+  for (const p of doc.profiles) {
+    const path = normLogoPath(p.LOGO);
+    if (!path || logos.has(path)) continue;
+    const blob = await lookup(path);
+    if (!blob) { missing.push(path); continue; }
+    const img = await loadImage(blob);
+    if (img) logos.set(path, { blob, img, pending: false });
+    else missing.push(path);
+  }
+  return { logos, missing };
+}
+const APP_SUBDIRS = ["", "multi_badge", "apps/multi_badge", "system/apps/multi_badge"];
+
+async function openDirFSA() {
+  let root;
+  try { root = await window.showDirectoryPicker({ id: "multi_badge", mode: "readwrite" }); }
+  catch (e) { if (e.name !== "AbortError") toast(t("toast.dirFail", { msg: e.message })); return; }
+  const getDir = async (base, rel) => {
+    let d = base;
+    for (const part of rel.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part);
+    return d;
+  };
+  const getFile = async (base, rel) => {
+    const parts = rel.split("/").filter(Boolean), name = parts.pop();
+    try { const d = await getDir(base, parts.join("/")); return await (await d.getFileHandle(name)).getFile(); }
+    catch { return null; }
+  };
+  for (const sub of APP_SUBDIRS) {
+    let dir;
+    try { dir = await getDir(root, sub); } catch { continue; }
+    let file = await getFile(dir, "badge.json"), usedExample = false;
+    if (!file) { file = await getFile(dir, "badge.example.json"); usedExample = !!file; }
+    if (!file) continue;
+    let raw;
+    try { raw = parseJsonText(await file.text(), file.name); } catch (e) { toast(e.message, 6000); return; }
+    const doc = docFromJson(raw);
+    const { logos, missing } = await collectLogos(doc, (p) => getFile(dir, p));
+    const label = () => t("src.dirDirect", { name: dir.name, ex: usedExample ? t("src.readExample") : "" });
+    await setDocument(raw, label, { dirHandle: dir, logos, dirty: usedExample });
+    if (missing.length) toast(t("toast.logosMissing", { list: missing.join(", ") }), 6000);
+    else toast(t("toast.opened", { file: file.name, n: state.doc.profiles.length }));
+    return;
+  }
+  toast(t("toast.noBadgeHere"), 6000);
+}
+async function openDirInput(files) {
+  const map = new Map();
+  for (const f of files) map.set((f.webkitRelativePath || f.name).replace(/\\/g, "/"), f);
+  // The first path segment is the folder that was picked.
+  const rel = new Map();
+  for (const [k, f] of map) rel.set(k.split("/").slice(1).join("/"), f);
+  for (const sub of APP_SUBDIRS) {
+    const prefix = sub ? sub + "/" : "";
+    const file = rel.get(prefix + "badge.json") || rel.get(prefix + "badge.example.json");
+    if (!file) continue;
+    let raw;
+    try { raw = parseJsonText(await file.text(), file.name); } catch (e) { toast(e.message, 6000); return; }
+    const doc = docFromJson(raw);
+    const { logos, missing } = await collectLogos(doc, async (p) => rel.get(prefix + p) || null);
+    const folder = [...map.keys()][0].split("/")[0] + (sub ? "/" + sub : "");
+    await setDocument(raw, () => t("src.dirDownload", { name: folder }), { logos, dirty: file.name !== "badge.json" });
+    if (missing.length) toast(t("toast.logosMissing", { list: missing.join(", ") }), 6000);
+    else toast(t("toast.opened", { file: file.name, n: state.doc.profiles.length }));
+    return;
+  }
+  toast(t("toast.noBadgeChosen"), 6000);
+}
+async function openJsonFile(file) {
+  let raw;
+  try { raw = parseJsonText(await file.text(), file.name); } catch (e) { toast(e.message, 6000); return; }
+  await setDocument(raw, () => t("src.file", { name: file.name }));
+  const need = state.doc.profiles.filter((p) => normLogoPath(p.LOGO)).length;
+  if (need) toast(t("toast.logosSingle"), 6000);
+}
+// Match chosen images to profile LOGO entries by file name.
+async function attachLogos(files) {
+  if (!state.doc) return;
+  let matched = 0;
+  for (const f of files) {
+    const paths = state.doc.profiles.map((p) => normLogoPath(p.LOGO)).filter((p) => p && baseName(p) === f.name);
+    if (!paths.length) continue;
+    const img = await loadImage(f);
+    if (!img) continue;
+    for (const p of new Set(paths)) { state.logos.set(p, { blob: f, img, pending: false }); matched++; }
+  }
+  renderAll();
+  toast(matched ? t("toast.matched", { n: matched }) : t("toast.noMatch"));
+}
+async function importLogo(file) {
+  const img = await loadImage(file);
+  if (!img) { toast(t("toast.badImage")); return; }
+  const path = "assets/logos/" + file.name;
+  state.logos.set(path, { blob: file, img, pending: true });
+  currentProfile().LOGO = path;
+  markDirty();
+  const notes = [];
+  if (!/\.png$/i.test(file.name)) notes.push(t("logo.notePng"));
+  if (Math.max(img.naturalWidth, img.naturalHeight) > 300) notes.push(t("logo.noteBig", { w: img.naturalWidth, h: img.naturalHeight }));
+  toast(notes.length ? t("logo.setNote", { notes: notes.join("; ") }) : t("logo.set", { path }), 6000);
+  renderAll();
+}
+
+// ======================================================================
+// Saving
+// ======================================================================
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function usedPendingLogos() {
+  const used = new Set(state.doc.profiles.map((p) => normLogoPath(p.LOGO)));
+  return [...state.logos.entries()].filter(([path, e]) => e.pending && used.has(path));
+}
+async function save() {
+  if (!state.doc) return;
+  const json = docToJson(state.doc);
+  if (state.dirHandle) {
+    try {
+      if ((await state.dirHandle.requestPermission?.({ mode: "readwrite" })) === "denied") throw new Error(t("err.denied"));
+      for (const [path, e] of usedPendingLogos()) {
+        const parts = path.split("/"), name = parts.pop();
+        let d = state.dirHandle;
+        for (const part of parts) d = await d.getDirectoryHandle(part, { create: true });
+        const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+        await w.write(e.blob); await w.close(); e.pending = false;
+      }
+      const w = await (await state.dirHandle.getFileHandle("badge.json", { create: true })).createWritable();
+      await w.write(new Blob([json], { type: "application/json" })); await w.close();
+      const dirName = state.dirHandle.name;
+      state.sourceLabel = () => t("src.dirDirect", { name: dirName, ex: "" });
+      markDirty(false);
+      toast(t("toast.saved"));
+    } catch (e) { toast(t("toast.saveFail", { msg: e.message }), 6000); downloadAll(json); }
+    return;
+  }
+  downloadAll(json);
+}
+function downloadAll(json = docToJson(state.doc)) {
+  download(new Blob([json], { type: "application/json" }), "badge.json");
+  const logos = usedPendingLogos();
+  logos.forEach(([path, e], i) => setTimeout(() => download(e.blob, baseName(path)), 400 * (i + 1)));
+  markDirty(false);
+  toast(logos.length
+    ? t("toast.dlLogos", { n: logos.length })
+    : t("toast.dl"), 6000);
+  logos.forEach(([, e]) => { e.pending = false; });
+}
+
+// ======================================================================
+// UI: profile list
+// ======================================================================
+function renderList() {
+  const ul = $("plist"); ul.textContent = "";
+  if (!state.doc) return;
+  state.doc.profiles.forEach((p, i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.setAttribute("aria-current", i === state.sel ? "true" : "false");
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = p.BG_COLOR;
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.NAME || t("list.noName");
+    const id = document.createElement("span"); id.className = "id"; id.textContent = p.ID || t("list.noId");
+    b.append(sw, nm, id);
+    b.onclick = () => { state.sel = i; renderAll(); };
+    li.append(b); ul.append(li);
+  });
+  const n = state.doc.profiles.length;
+  $("pDel").disabled = n <= 1; $("pUp").disabled = state.sel === 0; $("pDown").disabled = state.sel === n - 1;
+}
+function profileOp(op) {
+  const d = state.doc; if (!d) return;
+  const i = state.sel;
+  if (op === "add") { d.profiles.splice(i + 1, 0, profileFromDict({})); state.sel = i + 1; }
+  if (op === "dup") { d.profiles.splice(i + 1, 0, structuredClone(d.profiles[i])); state.sel = i + 1; }
+  if (op === "del") {
+    if (d.profiles.length <= 1) return;
+    if (!confirm(t("confirm.del", { name: d.profiles[i].NAME || t("del.noName") }))) return;
+    d.profiles.splice(i, 1); state.sel = Math.min(i, d.profiles.length - 1);
+  }
+  if (op === "up" && i > 0) { [d.profiles[i - 1], d.profiles[i]] = [d.profiles[i], d.profiles[i - 1]]; state.sel = i - 1; }
+  if (op === "down" && i < d.profiles.length - 1) { [d.profiles[i + 1], d.profiles[i]] = [d.profiles[i], d.profiles[i + 1]]; state.sel = i + 1; }
+  markDirty(); renderAll();
+}
+
+// ======================================================================
+// UI: forms (declarative field list -> controls bound to the model)
+// ======================================================================
+const PROFILE_FORM = [
+  ["contacts", [
+    { k: "ID", label: "f.id", type: "text", note: "n.id" },
+    { k: "NAME", label: "f.name", type: "text" },
+    { k: "ROLE", label: "f.role", type: "text" },
+    { k: "PHONE", label: "f.phone", type: "text" },
+    { k: "EMAIL", label: "f.email", type: "text" },
+  ]],
+  ["vcard", [
+    { k: "FIRST_NAME", label: "f.first", type: "text" },
+    { k: "LAST_NAME", label: "f.last", type: "text" },
+    { k: "COMPANY", label: "f.company", type: "text" },
+    { k: "WEBSITE", label: "f.website", type: "text" },
+  ]],
+  ["logo", [
+    { k: "LOGO", label: "f.logo", type: "logo" },
+    { k: "LOGO_LABEL", label: "f.logoLabel", type: "text", note: "n.logoLabel" },
+  ]],
+  ["name", [
+    { k: "NAME_FONT_NAME", label: "f.font", type: "font" },
+    { k: "NAME_FONT_SIZE", label: "f.size", type: "int" },
+    { k: "NAME_SHADOW", label: "f.shadow", type: "bool" },
+    { k: "NAME_Y", label: "f.y", type: "optint", from: "NAME_Y" },
+  ]],
+  ["role", [
+    { k: "ROLE_FONT_NAME", label: "f.font", type: "font" },
+    { k: "ROLE_FONT_SIZE", label: "f.size", type: "int" },
+    { k: "ROLE_TEXT_Y", label: "f.textY", type: "optint", from: "ROLE_TEXT_Y" },
+    { k: "ROLE_TEXT_COLOR", label: "f.textColor", type: "color" },
+    { k: "ROLE_BG_COLOR", label: "f.pillColor", type: "optcolor", from: "ROLE_BG_COLOR" },
+  ]],
+  ["colors", [
+    { k: "BG_COLOR", label: "f.bg", type: "color" },
+    { k: "BADGE_BG_COLOR", label: "f.cardColor", type: "optcolor", from: "BADGE_BG_COLOR" },
+  ]],
+];
+// Badge side of each profile section: the preview flips to it (null = both sides).
+const PROFILE_SECTIONS = { contacts: null, vcard: true, logo: false, name: false, role: false, colors: false };
+const CONFIG_FORM = [
+  ["layout", [
+    { k: "BADGE_HEIGHT", label: "f.cardH", type: "int", note: "n.cardH" },
+    { k: "LOGO_X", label: "f.logoX", type: "int" },
+    { k: "LOGO_Y", label: "f.logoY", type: "int" },
+    { k: "NAME_Y", label: "f.nameY", type: "int" },
+    { k: "ROLE_TEXT_Y", label: "f.roleY", type: "int" },
+  ]],
+  ["defColors", [
+    { k: "BADGE_BG_COLOR", label: "f.cardColor", type: "color" },
+    { k: "ROLE_BG_COLOR", label: "f.pillColor", type: "color" },
+  ]],
+  ["transition", [
+    { k: "PAGE_TRANSITION", label: "f.effect", type: "select", options: [["wipe", "opt.wipe"], ["none", "opt.none"]] },
+    { k: "PAGE_TRANSITION_MS", label: "f.duration", type: "int" },
+    { k: "PAGE_TRANSITION_COLOR", label: "f.wipeColor", type: "color" },
+  ]],
+];
+const PROFILE_INTRO = "intro.profile";
+let uid = 0;
+function el(tag, props = {}, ...kids) { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter((k) => k != null)); return e; }
+
+function colorControl(value, onChange, disabled = false) {
+  const picker = el("input", { type: "color", value: value.toLowerCase(), disabled });
+  const hex = el("input", { type: "text", className: "hex", value, maxLength: 7, disabled, spellcheck: false });
+  hex.setAttribute("aria-label", t("hex"));
+  picker.oninput = () => { hex.value = picker.value.toUpperCase(); onChange(hex.value); };
+  hex.onchange = () => {
+    const c = parseColor(hex.value);
+    if (!c) { hex.value = picker.value.toUpperCase(); toast(t("toast.badColor")); return; }
+    hex.value = c; picker.value = c.toLowerCase(); onChange(c);
+  };
+  return { nodes: [picker, hex], set(v, dis) { picker.value = v.toLowerCase(); hex.value = v; picker.disabled = hex.disabled = dis; } };
+}
+function intControl(key, value, onChange, disabled = false) {
+  const [lo, hi] = RANGES[key];
+  const inp = el("input", { type: "number", min: lo, max: hi, step: 1, value, disabled });
+  inp.oninput = () => { const n = parseInt(inp.value, 10); if (Number.isFinite(n)) onChange(clamp(n, lo, hi)); };
+  inp.onchange = () => { const n = parseInt(inp.value, 10); const v = Number.isFinite(n) ? clamp(n, lo, hi) : lo; inp.value = v; onChange(v); };
+  return inp;
+}
+
+function buildForm(container, spec, target, inherit, intro, sections) {
+  container.textContent = "";
+  if (intro) container.append(el("p", { className: "form-intro", textContent: t(intro) }));
+  const chips = new Map(), sets = new Map();
+  const current = sections && (state.section in sections ? state.section : spec[0][0]);
+  if (sections) {
+    const nav = el("div", { className: "chips", role: "group" });
+    nav.setAttribute("aria-label", t("sections.aria"));
+    const show = (title) => {
+      state.section = title;
+      for (const [t, chip] of chips) { sets.get(t).hidden = t !== title; chip.setAttribute("aria-pressed", t === title); }
+      showSide(sections[title]);
+    };
+    for (const [title] of spec) {
+      const side = sections[title];
+      const chip = el("button", { type: "button", className: "chip", title: t("sec." + title) }, t("chip." + title),
+        side == null ? null : el("span", { className: "side", textContent: t(side ? "side.rear" : "side.front") }));
+      chip.setAttribute("aria-pressed", title === current);
+      chip.onclick = () => show(title);
+      nav.append(chip); chips.set(title, chip);
+    }
+    container.append(nav);
+  }
+  for (const [title, fields] of spec) {
+    const fs = el("fieldset", {}, el("legend", { textContent: t("sec." + title) }));
+    if (sections) { fs.hidden = title !== current; sets.set(title, fs); }
+    for (const f of fields) {
+      const id = "f" + (++uid);
+      const lbl = el("label", { htmlFor: id }, t(f.label), el("span", { className: "key", textContent: f.k }));
+      const ctl = el("div", { className: "ctl" });
+      const changed = (v) => { target[f.k] = v; markDirty(); refreshAfterEdit(f.k); };
+      const range = RANGES[f.k];
+      if (f.type === "text") {
+        const inp = el("input", { type: "text", id, value: target[f.k], spellcheck: false });
+        inp.oninput = () => changed(inp.value);
+        ctl.append(inp);
+      } else if (f.type === "int") {
+        const inp = intControl(f.k, target[f.k], changed); inp.id = id; ctl.append(inp);
+        ctl.append(el("span", { className: "note", textContent: t("range", { lo: range[0], hi: range[1] }) }));
+      } else if (f.type === "bool") {
+        const cb = el("input", { type: "checkbox", id, checked: !!target[f.k] });
+        cb.onchange = () => changed(cb.checked);
+        ctl.append(el("label", { className: "check" }, cb, t("check.on")));
+        lbl.htmlFor = "";
+      } else if (f.type === "font") {
+        const sel = el("select", { id });
+        const names = FONT_NAMES.includes(target[f.k]) ? FONT_NAMES : [...FONT_NAMES, target[f.k]];
+        for (const n of names) sel.append(el("option", { value: n, textContent: n.replace(/\.af$/, "") + (FONTS[n] ? "" : t("font.na")) }));
+        sel.value = target[f.k];
+        sel.onchange = () => changed(sel.value);
+        ctl.append(sel);
+      } else if (f.type === "select") {
+        const sel = el("select", { id });
+        for (const [v, label] of f.options) sel.append(el("option", { value: v, textContent: t(label) }));
+        sel.value = target[f.k]; sel.onchange = () => changed(sel.value);
+        ctl.append(sel);
+      } else if (f.type === "color") {
+        const c = colorControl(target[f.k], changed); c.nodes[0].id = id; ctl.append(...c.nodes);
+      } else if (f.type === "optcolor" || f.type === "optint") {
+        const isColor = f.type === "optcolor";
+        const cb = el("input", { type: "checkbox", id, checked: target[f.k] != null });
+        let ctrl;
+        const current = () => (target[f.k] != null ? target[f.k] : inherit()[f.from]);
+        if (isColor) { ctrl = colorControl(current(), changed, target[f.k] == null); ctl.append(el("label", { className: "check" }, cb, t("check.custom")), ...ctrl.nodes); }
+        else {
+          const inp = intControl(f.k, current(), changed, target[f.k] == null);
+          ctrl = { set(v, dis) { inp.value = v; inp.disabled = dis; } };
+          ctl.append(el("label", { className: "check" }, cb, t("check.custom")), inp);
+        }
+        cb.onchange = () => { target[f.k] = cb.checked ? inherit()[f.from] : null; ctrl.set(current(), !cb.checked); markDirty(); refreshAfterEdit(f.k); };
+        lbl.htmlFor = "";
+      } else if (f.type === "logo") {
+        ctl.append(logoWidget(target));
+        lbl.htmlFor = "";
+      }
+      if (f.note) ctl.append(el("span", { className: "note", textContent: t(f.note) }));
+      const row = el("div", { className: "row" }, lbl, ctl); row.dataset.key = f.k;
+      fs.append(row);
+    }
+    container.append(fs);
+  }
+}
+function logoWidget(p) {
+  const thumb = el("div", { className: "logo-thumb" });
+  const img = logoFor(p);
+  if (img) thumb.append(el("img", { src: img.src, alt: "" }));
+  else thumb.append(el("span", { textContent: t(p.LOGO ? "logo.notLoaded" : "logo.none") }));
+  const pick = el("button", { className: "btn small", type: "button", textContent: t("logo.choose") });
+  pick.onclick = () => $("inLogoOne").click();
+  const clear = el("button", { className: "btn small", type: "button", textContent: t("logo.remove"), disabled: !p.LOGO });
+  clear.onclick = () => { p.LOGO = ""; markDirty(); renderAll(); };
+  const path = el("div", { className: "logo-path", textContent: p.LOGO || t("logo.noPath") });
+  return el("div", { className: "logo-box" }, thumb, el("div", {}, path, el("div", { className: "ctl" }, pick, clear)));
+}
+function renderForms() {
+  if (!state.doc) return;
+  buildForm($("formProfile"), PROFILE_FORM, currentProfile(), () => state.doc.config, PROFILE_INTRO, PROFILE_SECTIONS);
+  buildForm($("formConfig"), CONFIG_FORM, state.doc.config, () => DEFAULT_CONFIG, "intro.config");
+}
+function refreshAfterEdit(key) {
+  if (key === "NAME" || key === "ID" || key === "BG_COLOR") renderList();
+  // Global defaults feed the inherited values shown in the profile form.
+  if (state.tab === "config" && ["BADGE_BG_COLOR", "ROLE_BG_COLOR", "NAME_Y", "ROLE_TEXT_Y"].includes(key)) {
+    buildForm($("formProfile"), PROFILE_FORM, currentProfile(), () => state.doc.config, PROFILE_INTRO, PROFILE_SECTIONS);
+  }
+  resolvePreview();
+}
+function setTab(tab) {
+  state.tab = tab;
+  $("tabProfile").setAttribute("aria-selected", tab === "profile");
+  $("tabConfig").setAttribute("aria-selected", tab === "config");
+  $("formProfile").hidden = tab !== "profile"; $("formConfig").hidden = tab !== "config";
+}
+
+// Spotlight: which part of the 320x240 screen each field changes, and on which side.
+function zoneFor(key) {
+  const rp = resolved, c = state.doc && state.doc.config;
+  if (!rp || !c) return null;
+  const pad = (x, y, w, h, m = 3) => [x - m, y - m, w + 2 * m, h + 2 * m];
+  const cardY = CARD_BOTTOM - c.BADGE_HEIGHT;
+  const nameW = Math.min(W - 8, measure(rp.nameFont, rp.name, rp.nameSize)[0] + 16);
+  const zones = {
+    name: ["z.name", pad(CX - nameW / 2, rp.nameY, nameW, rp.nameSize + 2)],
+    role: ["z.role", pad(ROLE_X, ROLE_Y, ROLE_W, ROLE_H)],
+    logo: ["z.logo", pad(c.LOGO_X, c.LOGO_Y, LOGO_FRAME + 4, LOGO_FRAME + 4)],
+    card: ["z.card", pad(CARD_X, cardY, CARD_W + 5, c.BADGE_HEIGHT + 5)],
+    phone: ["z.phone", pad(ICON_X - 3, PHONE_Y - 2, W - 2 * ICON_X + 6, 22)],
+    email: ["z.email", pad(ICON_X - 3, EMAIL_Y - 2, W - 2 * ICON_X + 6, 22)],
+    qr: ["z.qr", pad(QR_X, QR_Y, QR_SIZE, QR_SIZE)],
+    bg: ["z.bg", [0, 0, W, H]],
+  };
+  const map = {
+    NAME: "name", NAME_FONT_NAME: "name", NAME_FONT_SIZE: "name", NAME_SHADOW: "name", NAME_Y: "name",
+    ROLE: "role", ROLE_FONT_NAME: "role", ROLE_FONT_SIZE: "role", ROLE_TEXT_Y: "role", ROLE_TEXT_COLOR: "role", ROLE_BG_COLOR: "role",
+    LOGO: "logo", LOGO_LABEL: "logo", LOGO_X: "logo", LOGO_Y: "logo", BADGE_BG_COLOR: "card", BADGE_HEIGHT: "card",
+    PHONE: "phone", EMAIL: "email", FIRST_NAME: "qr", LAST_NAME: "qr", COMPANY: "qr", WEBSITE: "qr", BG_COLOR: "bg",
+  };
+  const z = map[key]; if (!z) return null;
+  const side = z === "bg" ? null : ["phone", "email", "qr"].includes(z);
+  return { side, label: t(zones[z][0]), rect: zones[z][1], whole: z === "bg" };
+}
+const shownSide = () => (state.transition ? state.transition.target : state.rear);
+function showSide(rear) {
+  if (state.doc && rear != null && shownSide() !== rear) pressB();
+}
+function updateSpot() {
+  const spot = $("spot"), tag = $("spotTag");
+  const z = state.focusKey && zoneFor(state.focusKey);
+  const on = !!z && (z.side == null || z.side === shownSide());
+  spot.classList.toggle("on", on); tag.classList.toggle("on", on);
+  if (!on) return;
+  const [x, y, w, h] = z.rect;
+  Object.assign(spot.style, { left: (x / W) * 100 + "%", top: (y / H) * 100 + "%", width: (w / W) * 100 + "%", height: (h / H) * 100 + "%" });
+  spot.classList.toggle("whole", z.whole);
+  tag.textContent = z.label;
+  const low = y + h / 2 > H / 2; // put the label on the opposite half
+  tag.style.top = low ? "6px" : "auto"; tag.style.bottom = low ? "auto" : "6px";
+}
+function setFocusKey(key) {
+  if (key === state.focusKey) return;
+  state.focusKey = key;
+  const z = key && zoneFor(key);
+  if (z) showSide(z.side);
+  updateSpot();
+}
+for (const id of ["formProfile", "formConfig"]) {
+  const box = $(id);
+  box.addEventListener("focusin", (e) => { const row = e.target.closest(".row"); setFocusKey(row ? row.dataset.key : null); });
+  box.addEventListener("focusout", () => setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || !a.closest || !a.closest(".form .row")) setFocusKey(null);
+  }, 0));
+}
+
+// ======================================================================
+// Preview, warnings, animation
+// ======================================================================
+function resolvePreview() {
+  if (!state.doc) { resolved = null; return; }
+  resolved = resolveProfile(currentProfile(), state.doc.config, logoFor(currentProfile()));
+  draw(); renderFacts(); updateSpot();
+}
+function curtainWidth() {
+  if (!state.transition) return 0;
+  const progress = Math.min(1, state.transition.elapsed / state.doc.config.PAGE_TRANSITION_MS);
+  const phase = 1 - Math.abs(progress * 2 - 1);
+  return Math.floor(REAR_W * phase * phase * (3 - 2 * phase));
+}
+function draw() {
+  if (!resolved) {
+    ctx.fillStyle = "#141E2D"; ctx.fillRect(0, 0, W, H);
+    return;
+  }
+  renderBadge(ctx, resolved, state.doc.config, {
+    rear: state.rear, count: state.doc.profiles.length, index: state.sel, ticks: state.ticks, curtain: curtainWidth(),
+  });
+}
+function renderFacts() {
+  const rp = resolved, d = state.doc, p = rp.p, warns = [];
+  const qr = rp.qr, scale = qr ? Math.floor(QR_SIZE / qr.size) : 0;
+  $("facts").textContent = qr
+    ? t("facts.qr", { v: qr.version, s: qr.size, px: scale, n: rp.nameSize, r: rp.roleSize })
+    : t("facts.noqr", { n: rp.nameSize, r: rp.roleSize });
+  if (!qr || scale < 1) warns.push(["err", t("w.qrLong")]);
+  else if (scale === 1) warns.push(["", t("w.qr1px")]);
+  if (rp.nameSize < p.NAME_FONT_SIZE) warns.push(["", t("w.nameFit", { size: p.NAME_FONT_SIZE, fit: rp.nameSize })]);
+  if (rp.roleSize < p.ROLE_FONT_SIZE) warns.push(["", t("w.roleFit", { size: p.ROLE_FONT_SIZE, fit: rp.roleSize })]);
+  const missing = (glyphs, text) => [...new Set([...text].filter((ch) => ch.trim() && !glyphs.has(ch.codePointAt(0))))].join(" ");
+  for (const [what, glyphs, text] of [["where.name", rp.nameFont, rp.name], ["where.role", rp.roleFont, rp.role], ["where.phone", rp.contact, rp.phone],
+    ["where.email", rp.contact, rp.email], ["where.logo", rp.contact, rp.logoImg ? "" : String(p.LOGO_LABEL)]]) {
+    const m = missing(glyphs, text);
+    if (m) warns.push(["", t("w.glyphs", { where: t(what), chars: m })]);
+  }
+  if (!rp.nameFontOk) warns.push(["err", t("w.font", { font: p.NAME_FONT_NAME, def: DEFAULT_PROFILE.NAME_FONT_NAME })]);
+  if (!rp.roleFontOk) warns.push(["err", t("w.font", { font: p.ROLE_FONT_NAME, def: DEFAULT_PROFILE.ROLE_FONT_NAME })]);
+  if (p.LOGO && !rp.logoImg) warns.push(["", t("w.logo", { logo: p.LOGO, label: p.LOGO_LABEL })]);
+  const fallbackId = (q) => q.ID.trim() || "profile_" + fnv1a(buildVcard(q)).toString(16).padStart(8, "0");
+  const key = qrCacheKey(fallbackId(p));
+  if (!p.ID.trim()) warns.push(["", t("w.noId")]);
+  else if (d.profiles.some((q, i) => i !== state.sel && qrCacheKey(fallbackId(q)) === key)) warns.push(["", t("w.dupId", { key })]);
+  const ul = $("warns"); ul.textContent = "";
+  for (const [cls, text] of warns) ul.append(el("li", { className: cls, textContent: text }));
+}
+function pressB() {
+  if (!state.doc) return;
+  if (state.doc.config.PAGE_TRANSITION === "none") { state.rear = !state.rear; updateBcap(); draw(); updateSpot(); return; }
+  if (state.transition) return;
+  state.transition = { elapsed: 0, target: !state.rear };
+  updateSpot(); ensureLoop();
+}
+function updateBcap() { $("kBcap").textContent = t(state.rear ? "side.front" : "side.rear"); }
+function changeProfile(delta) {
+  if (!state.doc) return;
+  const n = state.doc.profiles.length;
+  state.sel = (state.sel + delta + n) % n;
+  renderAll();
+}
+let lastFrame = 0, loopOn = false;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function ensureLoop() { if (!loopOn) { loopOn = true; lastFrame = performance.now(); requestAnimationFrame(frame); } }
+function frame(now) {
+  const dt = Math.min(100, now - lastFrame); lastFrame = now;
+  if (state.anim) state.ticks += dt;
+  if (state.transition) {
+    state.transition.elapsed += dt;
+    const progress = Math.min(1, state.transition.elapsed / state.doc.config.PAGE_TRANSITION_MS);
+    if (progress >= 0.5 && state.rear !== state.transition.target) { state.rear = state.transition.target; updateBcap(); updateSpot(); }
+    if (progress >= 1) state.transition = null;
+  }
+  draw();
+  if (state.anim || state.transition) requestAnimationFrame(frame); else loopOn = false;
+}
+
+function renderAll() {
+  const has = !!state.doc;
+  for (const id of ["btnSave", "btnDownload", "btnLogos", "pAdd", "pDup", "pDel", "pUp", "pDown", "kB", "kUp", "kDown", "btnPng"]) $(id).disabled = !has;
+  if (!has) return;
+  state.sel = clamp(state.sel, 0, state.doc.profiles.length - 1);
+  renderList(); renderForms(); resolvePreview(); updateBcap();
+  if (state.anim) ensureLoop();
+}
+
+// ======================================================================
+// Wiring
+// ======================================================================
+$("btnOpenDir").onclick = () => { if (!confirmDiscard()) return; if (window.showDirectoryPicker && window.self === window.top) openDirFSA(); else $("inDir").click(); };
+$("btnOpenFile").onclick = () => { if (confirmDiscard()) $("inFile").click(); };
+$("btnLogos").onclick = () => $("inLogos").click();
+$("btnNew").onclick = newFromExample;
+$("btnSave").onclick = save;
+$("btnDownload").onclick = () => state.doc && downloadAll();
+$("inFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openJsonFile(f); };
+$("inDir").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) openDirInput(fs); };
+$("inLogos").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) attachLogos(fs); };
+$("inLogoOne").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importLogo(f); };
+$("pAdd").onclick = () => profileOp("add");
+$("pDup").onclick = () => profileOp("dup");
+$("pDel").onclick = () => profileOp("del");
+$("pUp").onclick = () => profileOp("up");
+$("pDown").onclick = () => profileOp("down");
+$("tabProfile").onclick = () => setTab("profile");
+$("tabConfig").onclick = () => setTab("config");
+$("kB").onclick = pressB;
+for (const b of document.querySelectorAll(".lang-btn")) b.onclick = () => setLang(b.dataset.lang);
+$("kUp").onclick = () => changeProfile(-1);
+$("kDown").onclick = () => changeProfile(1);
+$("optAnim").onchange = (e) => { state.anim = e.target.checked; if (state.anim) ensureLoop(); };
+$("optZoom").onchange = (e) => document.querySelector(".device").style.setProperty("--zoom", e.target.value);
+$("btnPng").onclick = () => canvas.toBlob((b) => download(b, `badge-${qrCacheKey(currentProfile().ID || "profile")}-${state.rear ? "back" : "front"}.png`));
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+});
+window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+if (reduceMotion.matches) { state.anim = false; $("optAnim").checked = false; }
+
+// Start with the example so the preview is never empty.
+applyLang();
+(async () => {
+  await newFromExample();
+  markDirty(false);
+  state.sourceLabel = () => t("src.start");
+  updateSource();
+})();
+</script>
+</body>
+</html>

@@ -124,7 +124,7 @@ In `scrolled.json`:
   the first download from the new one.
 - If the answer is not valid, the badge keeps its signs, shows the error in a short message
   and tries again after 60 s.
-- The [web editor](scrolled-editor/README.md) writes files in this format, and it shows the
+- The [web editor](../apps/scrolled/editor/README.md) writes files in this format, and it shows the
   same errors as the badge.
 
 A remote file can contain feed signs, so one address can manage the whole list and others

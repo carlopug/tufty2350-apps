@@ -13,10 +13,10 @@ effects, a clock, a countdown, a counter, pixel art, and live text from the inte
 - The interface is in **English and Italian**. Error messages use the language of the file.
 - It runs at about 30 fps on the badge.
 
-> **Web editor:** [Scrolled Editor](https://carlopug.github.io/tufty2350-apps/scrolled-editor/)
+> **Web editor:** [Scrolled Editor](https://carlopug.github.io/tufty2350-apps/apps/scrolled/editor/)
 > edits `scrolled.json` in the browser, with an animated preview of the LED matrix and the same
 > checks and error messages as the badge. In Chrome or Edge it saves straight into
-> `apps/scrolled` on the badge connected over USB. See [`scrolled-editor`](scrolled-editor/README.md).
+> `apps/scrolled` on the badge connected over USB. See [`apps/scrolled/editor`](../apps/scrolled/editor/README.md).
 
 ## Buttons
 
@@ -39,7 +39,7 @@ closes. The menu items are:
 
 The speed (UP/DOWN) and the settings of the current sign changed from the menu are
 **on-the-fly adjustments**: they last until you leave the app or restart the badge. To keep
-a change, write it in `scrolled.json`, with the [web editor](scrolled-editor/README.md) or
+a change, write it in `scrolled.json`, with the [web editor](../apps/scrolled/editor/README.md) or
 by hand. The file is the only place where signs are set for good, as in the other apps of
 this repo.
 
